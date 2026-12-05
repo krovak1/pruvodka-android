@@ -210,7 +210,7 @@ function buildHtml(order, company) {
   .qr-svg { flex-shrink:0; }
   .qr-info { flex:1; min-width:0; }
   .qr-label { font-size:10px; font-weight:bold; color:#282828; margin-bottom:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:160px; }
-  .qr-code-txt { font-size:9px; color:#888; margin-bottom:5px; }
+  .qr-code-txt { font-size:12px; color:#000; font-weight:bold; margin-bottom:5px; }
   .qr-amount { font-size:13px; font-weight:bold; color:${RED}; }
   .footer-line { border-top:1px solid #ccc; padding-top:4px; font-size:9px; color:#888; display:flex; justify-content:space-between; margin-top:14px; }
   @page { margin: 8mm; }
