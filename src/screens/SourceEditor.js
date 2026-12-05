@@ -10,7 +10,7 @@ import {
 import { useFocusEffect } from '@react-navigation/native';
 import {
   listSource, addSourceItem, updateSourceItem, deleteSourceItem,
-  moveSourceItem, sortSourceAZ,
+  moveSourceItem, sortSourceAZ, resetToDefaults,
 } from '../db';
 
 const C = { primary: '#E3000B', bg: '#F5F5F5', card: '#FFF', border: '#D0D0D0', text: '#1A1A1A', muted: '#777' };
@@ -64,6 +64,15 @@ export default function SourceEditor() {
     { text: 'Seřadit', onPress: async () => { await sortSourceAZ(table); load(); } },
   ]);
 
+  const reset = () => Alert.alert(
+    'Obnovit výchozí databázi?',
+    'Materiály, ABS hrany a produkty se vrátí na přibalené výchozí hodnoty. Vaše úpravy zmizí, průvodky zůstanou.',
+    [
+      { text: 'Zrušit', style: 'cancel' },
+      { text: 'Obnovit', style: 'destructive', onPress: async () => { await resetToDefaults(); load(); } },
+    ]
+  );
+
   const tab = TABS.find(t => t.key === table);
 
   return (
@@ -91,6 +100,9 @@ export default function SourceEditor() {
         </TouchableOpacity>
         <TouchableOpacity style={styles.btnSort} onPress={sortAZ}>
           <Text style={styles.btnSortText}>🔤 A–Z</Text>
+        </TouchableOpacity>
+        <TouchableOpacity style={styles.btnSort} onPress={reset}>
+          <Text style={styles.btnSortText}>↩️ Výchozí</Text>
         </TouchableOpacity>
       </View>
 

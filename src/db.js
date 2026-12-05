@@ -1,4 +1,5 @@
 import * as SQLite from 'expo-sqlite';
+import DEFAULT_DB from './defaultDatabase.json';
 
 let _db = null;
 
@@ -77,6 +78,14 @@ async function initDb(db) {
     try { await db.execAsync(`ALTER TABLE ${t} ADD COLUMN pos INTEGER`); } catch(e) {}
     try { await db.execAsync(`UPDATE ${t} SET pos = id WHERE pos IS NULL`); } catch(e) {}
   }
+
+  // Výchozí databáze (z PC verze) při prvním spuštění / prázdné databázi
+  try {
+    const m = await db.getFirstAsync('SELECT COUNT(*) AS c FROM materials');
+    const e = await db.getFirstAsync('SELECT COUNT(*) AS c FROM abs_edges');
+    const p = await db.getFirstAsync('SELECT COUNT(*) AS c FROM products');
+    if (m.c === 0 && e.c === 0 && p.c === 0) await seedDefaults(db);
+  } catch (err) {}
   try { await db.execAsync('CREATE TABLE IF NOT EXISTS order_rows (id INTEGER PRIMARY KEY AUTOINCREMENT, order_id INTEGER NOT NULL, row_index INTEGER DEFAULT 0, mat_name TEXT DEFAULT "", mat_code TEXT DEFAULT "", edge_name TEXT DEFAULT "", edge_code TEXT DEFAULT "", quantity INTEGER DEFAULT 1, dim_a INTEGER DEFAULT 0, dim_b INTEGER DEFAULT 0, edge_sides TEXT DEFAULT "", FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE)'); } catch(e) {}
 }
 
@@ -397,4 +406,30 @@ export async function sortSourceAZ(table) {
   for (let k = 0; k < all.length; k++) {
     await db.runAsync(`UPDATE ${tbl(table)} SET pos = ? WHERE id = ?`, k + 1, all[k].id);
   }
+}
+
+
+// ---- VÝCHOZÍ DATABÁZE (přibalená v aplikaci) ----
+async function seedDefaults(db) {
+  const sets = [
+    ['materials', DEFAULT_DB.materials],
+    ['abs_edges', DEFAULT_DB.absEdges],
+    ['products', DEFAULT_DB.products],
+  ];
+  for (const [table, obj] of sets) {
+    let pos = 1;
+    for (const [name, code] of Object.entries(obj || {})) {
+      await db.runAsync(
+        `INSERT OR IGNORE INTO ${table} (name, code, pos) VALUES (?, ?, ?)`,
+        name, String(code), pos++
+      );
+    }
+  }
+}
+
+/** Obnoví materiály, hrany a produkty na výchozí hodnoty (průvodky zůstanou) */
+export async function resetToDefaults() {
+  const db = await getDb();
+  await db.execAsync('DELETE FROM materials; DELETE FROM abs_edges; DELETE FROM products;');
+  await seedDefaults(db);
 }
