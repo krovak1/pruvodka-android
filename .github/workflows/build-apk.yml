@@ -1,0 +1,52 @@
+name: Build APK a Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Instalace závislostí
+        run: npm install --no-audit --no-fund
+
+      - name: Vygenerovat nativní projekt (expo prebuild)
+        run: npx expo prebuild --platform android --no-install
+
+      - name: Sestavit release APK
+        working-directory: android
+        run: ./gradlew assembleRelease --no-daemon
+
+      - name: Přejmenovat APK
+        run: |
+          VER="${GITHUB_REF_NAME:-dev}"
+          cp android/app/build/outputs/apk/release/app-release.apk "Pruvodka-zbozi-${VER}.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: Pruvodka-zbozi-*.apk
+
+      - name: Vytvořit GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: Pruvodka-zbozi-*.apk
+          generate_release_notes: true
