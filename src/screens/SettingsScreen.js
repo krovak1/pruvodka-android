@@ -4,7 +4,7 @@
 import React, { useState, useEffect } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity,
-  StyleSheet, ScrollView, Alert, ActivityIndicator,
+  StyleSheet, ScrollView, Alert, ActivityIndicator, Linking,
 } from 'react-native';
 import { getSetting, setSetting } from '../db';
 import { discoverPrinters } from '../discover';
@@ -45,6 +45,7 @@ export default function SettingsScreen() {
   const [printerPort, setPrinterPort] = useState('9100');
   const [method, setMethod] = useState('raw');
   const [saved, setSaved] = useState(false);
+  const [mode, setMode] = useState('system');
   const [printerPath, setPrinterPath] = useState('/ipp/print');
   const [scanning, setScanning] = useState(false);
   const [progress, setProgress] = useState({ p: 0, text: '' });
@@ -57,6 +58,7 @@ export default function SettingsScreen() {
       setPrinterPort(await getSetting('printer_port', '9100'));
       setMethod(await getSetting('printer_method', 'raw'));
       setPrinterPath(await getSetting('printer_path', '/ipp/print'));
+      setMode(await getSetting('print_mode', 'system'));
     })();
   }, []);
 
@@ -66,6 +68,7 @@ export default function SettingsScreen() {
     await setSetting('printer_port', printerPort || '9100');
     await setSetting('printer_method', method);
     await setSetting('printer_path', printerPath || '/ipp/print');
+    await setSetting('print_mode', mode);
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
   };
@@ -79,6 +82,19 @@ export default function SettingsScreen() {
     await setSetting('printer_port', pr.port);
     await setSetting('printer_method', pr.method);
     await setSetting('printer_path', pr.path);
+  };
+
+  const openAndroidPrintSettings = async () => {
+    try {
+      await Linking.sendIntent('android.settings.ACTION_PRINT_SETTINGS');
+    } catch (e) {
+      try { await Linking.openSettings(); } catch (_) {}
+    }
+  };
+
+  const pickMode = async m => {
+    setMode(m);
+    await setSetting('print_mode', m);
   };
 
   const scan = async () => {
@@ -111,8 +127,38 @@ export default function SettingsScreen() {
 
       {/* Tiskárna */}
       <View style={styles.section}>
-        <Text style={styles.sectionTitle}>🖨️ Tiskárna</Text>
+        <Text style={styles.sectionTitle}>🖨️ Tisk</Text>
 
+        <View style={styles.methodRow}>
+          {[['system', '📱 Systém Androidu'], ['network', '🌐 Přímo na IP']].map(([k, l]) => (
+            <TouchableOpacity
+              key={k}
+              style={[styles.methodBtn, mode === k && styles.methodBtnActive]}
+              onPress={() => pickMode(k)}
+            >
+              <Text style={[styles.methodText, mode === k && styles.methodTextActive]}>{l}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        {mode === 'system' && (
+          <View style={{ marginTop: 12 }}>
+            <Text style={styles.scanText}>
+              Tlačítko Tisk otevře systémový tisk Androidu. Tiskárny nabízí nainstalované tiskové služby
+              (např. Samsung Print Service Plugin, Mopria, HP Print Service). Naposledy použitá tiskárna
+              se nabízí jako první. Android neumí tisknout zcela bez dialogu, stačí potvrdit „Tisk“.
+            </Text>
+            <TouchableOpacity style={styles.scanBtn} onPress={openAndroidPrintSettings}>
+              <Text style={styles.scanBtnText}>⚙️ Otevřít nastavení tisku Androidu</Text>
+            </TouchableOpacity>
+            <Text style={styles.scanText}>
+              V nastavení zapněte službu (Samsung Print Service Plugin) a přidejte tiskárnu. Plugin
+              se instaluje z Galaxy Store nebo Google Play.
+            </Text>
+          </View>
+        )}
+
+        {mode === 'network' && (<>
         <TouchableOpacity style={styles.scanBtn} onPress={scan} disabled={scanning}>
           {scanning
             ? <ActivityIndicator color="#fff" />
@@ -175,6 +221,7 @@ export default function SettingsScreen() {
             </TouchableOpacity>
           ))}
         </View>
+        </>)}
       </View>
 
       {/* Uložit */}

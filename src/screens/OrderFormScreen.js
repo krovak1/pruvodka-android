@@ -520,8 +520,8 @@ export default function OrderFormScreen({ route, navigation }) {
   const handlePrintDirect = async () => {
     setPrinting(true);
     try {
-      await printToDefaultPrinter(buildPrintOrder());
-      Alert.alert('Odesláno', 'Průvodka byla odeslána na tiskárnu.');
+      const how = await printToDefaultPrinter(buildPrintOrder());
+      if (how === 'network') Alert.alert('Odesláno', 'Průvodka byla odeslána na tiskárnu.');
     } catch (e) {
       Alert.alert('Tisk se nezdařil', e.message);
     } finally {

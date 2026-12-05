@@ -7,7 +7,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 import * as Print from 'expo-print';
 import TcpSocket from 'react-native-tcp-socket';
 import { getSetting } from './db';
-import { buildOrderHtml } from './print';
+import { buildOrderHtml, printDirect } from './print';
 
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 
@@ -93,6 +93,11 @@ function printViaRaw(ip, port, pdfB64) {
 
 /** Vytiskne průvodku na tiskárně z Nastavení. Vyhodí chybu s českým popisem. */
 export async function printToDefaultPrinter(order) {
+  // Výchozí: systémový tisk Androidu (Samsung Print Service Plugin, Mopria, HP, …)
+  if ((await getSetting('print_mode', 'system')) !== 'network') {
+    await printDirect(order);
+    return 'system';
+  }
   const ip = (await getSetting('printer_ip', '')).trim();
   const method = await getSetting('printer_method', 'raw');
   let port = (await getSetting('printer_port', method === 'ipp' ? '631' : '9100')).trim();
@@ -108,4 +113,5 @@ export async function printToDefaultPrinter(order) {
   } else {
     await printViaRaw(ip, port, pdfB64);
   }
+  return 'network';
 }
