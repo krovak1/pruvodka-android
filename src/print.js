@@ -40,7 +40,7 @@ function qrSvg(code, px = 80) {
   </svg>`;
 }
 
-function buildHtml(order, company) {
+export function buildOrderHtml(order, company) {
   const now = new Date();
   const dateStr = now.toLocaleDateString('cs-CZ');
   const timeStr = now.toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' });
@@ -244,7 +244,7 @@ ${qrSection}
 
 export async function printToPdf(order) {
   const company = await getSetting('company_name', 'HORNBACH');
-  const html = buildHtml(order, company);
+  const html = buildOrderHtml(order, company);
   const { uri } = await Print.printToFileAsync({ html, base64: false });
   if (await Sharing.isAvailableAsync()) {
     await Sharing.shareAsync(uri, {
@@ -259,6 +259,6 @@ export async function printToPdf(order) {
 
 export async function printDirect(order) {
   const company = await getSetting('company_name', 'HORNBACH');
-  const html = buildHtml(order, company);
+  const html = buildOrderHtml(order, company);
   await Print.printAsync({ html });
 }

@@ -20,6 +20,7 @@ import {
   searchMaterials, searchProducts, searchEdges, searchEdgeByDecor,
 } from '../db';
 import { printToPdf } from '../print';
+import { printToDefaultPrinter } from '../netprint';
 
 // ─── Barvy ───────────────────────────────────────────────────────────────────
 const C = {
@@ -386,7 +387,8 @@ export default function OrderFormScreen({ route, navigation }) {
   const [sheetType, setSheetType] = useState('ldtd');
   const [chargeCuts, setChargeCuts] = useState(false);
   const [chargeGluing, setChargeGluing] = useState(false);
-  const [rows, setRows] = useState([emptyRow(), emptyRow(), emptyRow()]);
+  const [rows, setRows] = useState([]);
+  const [printing, setPrinting] = useState(false);
   const [addModal, setAddModal] = useState(false);
 
   const [typeModal, setTypeModal] = useState(false);
@@ -491,26 +493,39 @@ export default function OrderFormScreen({ route, navigation }) {
   };
 
   // ─── Tisk ──────────────────────────────────────────────────────────────────
+  const buildPrintOrder = () => ({
+    order_number: orderNumber,
+    customer,
+    is_profi: isProfi,
+    sheet_type: effectiveType(),
+    charge_cuts: chargeCuts,
+    charge_gluing: chargeGluing,
+    rows: rows.filter(r => r.mat_name || r.mat_code).map(r => ({
+      ...r,
+      kind:     kindOf(r),
+      quantity: parseInt(r.quantity) || 1,
+      dim_a:    parseInt(r.dim_a) || 0,
+      dim_b:    parseInt(r.dim_b) || 0,
+    })),
+  });
+
   const handlePrint = async () => {
-    const order = {
-      order_number: orderNumber,
-      customer,
-      is_profi: isProfi,
-      sheet_type: effectiveType(),
-      charge_cuts: chargeCuts,
-      charge_gluing: chargeGluing,
-      rows: rows.filter(r => r.mat_name || r.mat_code).map(r => ({
-        ...r,
-        kind:     kindOf(r),
-        quantity: parseInt(r.quantity) || 1,
-        dim_a:    parseInt(r.dim_a) || 0,
-        dim_b:    parseInt(r.dim_b) || 0,
-      })),
-    };
     try {
-      await printToPdf(order);
+      await printToPdf(buildPrintOrder());
     } catch (e) {
       Alert.alert('Chyba tisku', e.message);
+    }
+  };
+
+  const handlePrintDirect = async () => {
+    setPrinting(true);
+    try {
+      await printToDefaultPrinter(buildPrintOrder());
+      Alert.alert('Odesláno', 'Průvodka byla odeslána na tiskárnu.');
+    } catch (e) {
+      Alert.alert('Tisk se nezdařil', e.message);
+    } finally {
+      setPrinting(false);
     }
   };
 
@@ -638,6 +653,12 @@ export default function OrderFormScreen({ route, navigation }) {
           />
         ))}
 
+        {rows.length === 0 && (
+          <Text style={{ textAlign: 'center', color: C.muted, marginVertical: 14, paddingHorizontal: 20 }}>
+            Průvodka je prázdná – klepněte na „Přidat artikl“ a vyberte druh.
+          </Text>
+        )}
+
         <TouchableOpacity style={styles.addBtn} onPress={() => setAddModal(true)}>
           <Text style={styles.addBtnText}>➕ Přidat artikl</Text>
         </TouchableOpacity>
@@ -674,7 +695,14 @@ export default function OrderFormScreen({ route, navigation }) {
         {/* ── Tlačítka ──────────────────────────────────────────────────── */}
         <View style={styles.actions}>
           <TouchableOpacity style={styles.btnPrint} onPress={handlePrint}>
-            <Text style={styles.btnPrintText}>🖨️ Tisk</Text>
+            <Text style={styles.btnPrintText}>📄 PDF</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.btnPrint, { backgroundColor: '#1565C0' }, printing && { opacity: 0.6 }]}
+            onPress={handlePrintDirect}
+            disabled={printing}
+          >
+            <Text style={styles.btnPrintText}>{printing ? 'Tisknu…' : '🖨️ Tisk'}</Text>
           </TouchableOpacity>
           <TouchableOpacity
             style={[styles.btnSave, saving && { opacity: 0.6 }]}
