@@ -37,9 +37,9 @@ const C = {
 
 // ─── Typy listů ──────────────────────────────────────────────────────────────
 const SHEET_TYPES = [
-  { key: 'ldtd',  label: '🎨 LDTD s ABS' },
-  { key: 'osb',   label: '📦 OSB / DTD / HDF' },
-  { key: 'desky', label: '🪵 Desky / parapety / zástěny / lišty' },
+  { key: 'ldtd',  label: '🎨 LDTD s ABS (m² + bm hrany)' },
+  { key: 'osb',   label: '📦 Ostatní materiál OSB/DTD/HDF (m²)' },
+  { key: 'desky', label: '🪵 Desky, parapety, zástěny, lišty (bm)' },
   { key: 'kusy',  label: '📋 Celé kusy' },
 ];
 
@@ -252,7 +252,7 @@ function OrderRow({ row, onChange, onDelete, sheetType: defaultType, index }) {
 
       {/* Materiál */}
       <View style={styles.fieldRow}>
-        <Text style={styles.label}>{sheetType === 'desky' ? 'Výrobek' : 'Materiál'}</Text>
+        <Text style={styles.label}>{sheetType === 'desky' ? 'Výrobek (prodej na bm)' : 'Materiál (prodej na m²)'}</Text>
         <AutoInput
           value={row.mat_name}
           placeholder={sheetType === 'desky' ? 'Název výrobku…' : 'Vyberte nebo napište…'}
@@ -269,7 +269,7 @@ function OrderRow({ row, onChange, onDelete, sheetType: defaultType, index }) {
       {hasEdge && (
         <>
           <View style={styles.fieldRow}>
-            <Text style={styles.label}>ABS Hrana</Text>
+            <Text style={styles.label}>ABS hrana (bm)</Text>
             <AutoInput
               value={row.edge_name}
               placeholder="Dekor hrany…"
@@ -301,7 +301,7 @@ function OrderRow({ row, onChange, onDelete, sheetType: defaultType, index }) {
       {sheetType === 'desky' ? (
         <View style={styles.dimsRow}>
           <View style={styles.dimField}>
-            <Text style={styles.label}>Délka v metrech / ks</Text>
+            <Text style={styles.label}>Délka v bm (nebo ks)</Text>
             <TextInput
               style={styles.dimInput}
               value={row.amount}
@@ -364,7 +364,7 @@ function OrderRow({ row, onChange, onDelete, sheetType: defaultType, index }) {
       {hasDims && (
         <View style={styles.calcRow}>
           {m2() ? <Text style={styles.calcText}>📐 {m2()} m²</Text> : null}
-          {hasEdge && edgeMeters() ? <Text style={styles.calcText}>📏 {edgeMeters()} m hrany</Text> : null}
+          {hasEdge && edgeMeters() ? <Text style={styles.calcText}>📏 {edgeMeters()} bm hrany</Text> : null}
         </View>
       )}
     </View>
@@ -657,13 +657,13 @@ export default function OrderFormScreen({ route, navigation }) {
           )}
           {totalEdge > 0 && (
             <View style={styles.summaryRow}>
-              <Text style={styles.summaryLabel}>Metry hrany:</Text>
-              <Text style={styles.summaryVal}>{totalEdge.toFixed(3)} m</Text>
+              <Text style={styles.summaryLabel}>Hrany celkem:</Text>
+              <Text style={styles.summaryVal}>{totalEdge.toFixed(3)} bm</Text>
             </View>
           )}
           {hasKind('desky') && (
             <View style={styles.summaryRow}>
-              <Text style={styles.summaryLabel}>Desky / parapety / lišty:</Text>
+              <Text style={styles.summaryLabel}>Desky / parapety / lišty (bm):</Text>
               <Text style={styles.summaryVal}>{rows.filter(r => kindOf(r) === 'desky' && r.mat_name && r.amount).length} pol.</Text>
             </View>
           )}

@@ -16,9 +16,12 @@ import {
 const C = { primary: '#E3000B', bg: '#F5F5F5', card: '#FFF', border: '#D0D0D0', text: '#1A1A1A', muted: '#777' };
 
 const TABS = [
-  { key: 'materials', label: '📦 Materiály', add: 'materiál' },
-  { key: 'abs_edges', label: '📏 ABS hrany', add: 'hranu' },
-  { key: 'products',  label: '🛒 Produkty',  add: 'produkt' },
+  { key: 'materials', label: '📦 Materiály', add: 'materiál', unit: 'm²',
+    info: 'LDTD a ostatní materiál (OSB, DTD, HDF…) – prodává se na metry čtvereční (m²)' },
+  { key: 'abs_edges', label: '📏 ABS hrany', add: 'hranu', unit: 'bm',
+    info: 'ABS hrany – prodávají se na běžné metry (bm)' },
+  { key: 'products',  label: '🛒 Ostatní', add: 'produkt', unit: 'bm',
+    info: 'Vše ostatní – pracovní desky, parapety, zástěny, lišty, řezy – prodává se na bm (běžné metry)' },
 ];
 
 export default function SourceEditor() {
@@ -73,6 +76,8 @@ export default function SourceEditor() {
         ))}
       </View>
 
+      <Text style={styles.info}>{tab.info}</Text>
+
       <View style={styles.toolbar}>
         <TextInput
           style={styles.search}
@@ -99,7 +104,7 @@ export default function SourceEditor() {
           <View style={styles.row}>
             <TouchableOpacity style={{ flex: 1 }} onPress={() => setEdit({ id: item.id, name: item.name, code: item.code })}>
               <Text style={styles.name}>{item.name}</Text>
-              <Text style={styles.code}>{item.code}</Text>
+              <Text style={styles.code}>{item.code}  ·  {tab.unit}</Text>
             </TouchableOpacity>
             {!search && (
               <>
@@ -139,6 +144,7 @@ const styles = StyleSheet.create({
   tab: { flex: 1, paddingVertical: 10, borderRadius: 8, backgroundColor: C.card, alignItems: 'center', borderWidth: 1, borderColor: C.border },
   tabActive: { backgroundColor: C.primary, borderColor: C.primary },
   tabText: { fontSize: 12, fontWeight: '700', color: C.text },
+  info: { marginHorizontal: 12, marginTop: 4, fontSize: 12, color: C.muted },
   toolbar: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginHorizontal: 10, marginVertical: 6 },
   search: { flexBasis: '100%', backgroundColor: C.card, borderRadius: 8, borderWidth: 1, borderColor: C.border, paddingHorizontal: 10, paddingVertical: 8, fontSize: 14, color: C.text },
   btnAdd: { flex: 2, backgroundColor: C.primary, borderRadius: 8, padding: 10, alignItems: 'center' },

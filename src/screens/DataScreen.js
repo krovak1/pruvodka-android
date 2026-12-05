@@ -127,9 +127,9 @@ function BackupPanel() {
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>📊 Databáze</Text>
         <View style={styles.statsGrid}>
-          <StatBox icon="🪵" label="Materiály" value={stats.materials} color={C.primary} />
-          <StatBox icon="📏" label="ABS Hrany" value={stats.absEdges} color={C.blue} />
-          <StatBox icon="🛒" label="Produkty" value={stats.products} color="#795548" />
+          <StatBox icon="🪵" label="Materiály (m²)" value={stats.materials} color={C.primary} />
+          <StatBox icon="📏" label="ABS hrany (bm)" value={stats.absEdges} color={C.blue} />
+          <StatBox icon="🛒" label="Ostatní (bm)" value={stats.products} color="#795548" />
           <StatBox icon="📋" label="Průvodky" value={stats.orders} color={C.green} />
         </View>
         {isEmpty && (
