@@ -88,10 +88,10 @@ function buildHtml(order, company) {
     let ks = 0, m2 = 0, bm = 0;
 
     if (kind === 'desky') {
-      head = `<tr style="background:${RED};color:#fff"><th style="text-align:left">Výrobek</th><th style="width:120px">Délka v bm / ks</th><th style="text-align:left;width:160px">Poznámka</th></tr>`;
+      head = `<tr style="background:${RED};color:#fff"><th style="text-align:left">Výrobek</th><th style="width:130px">Ks × délka (bm)</th><th style="text-align:left;width:160px">Poznámka</th></tr>`;
       body = kr.filter(r => r.amount).map((r, i) => `
         <tr style="background:${bgOf(i)}">${matCell(r)}
-          <td style="text-align:center;font-weight:bold">${fmtAmount(r.amount)}</td>
+          <td style="text-align:center;font-weight:bold">${r.quantity || 1} × ${fmtAmount(r.amount)}</td>
           <td>${r.note || ''}</td></tr>`).join('');
     } else if (kind === 'kusy') {
       head = `<tr style="background:${RED};color:#fff"><th style="width:40px">Ks</th><th style="text-align:left">Materiál</th></tr>`;
@@ -139,12 +139,8 @@ function buildHtml(order, company) {
         add(r.mat_code, { code: r.mat_code, label: r.mat_name || r.mat_code, _type: 'kusy', _ks: 0 }, c => { c._ks += ks; });
       } else if (kind === 'desky') {
         if (r.amount) {
-          const txt = fmtAmount(r.amount);
-          const isM = txt.endsWith(' bm');
-          const num = parseFloat(String(r.amount).replace(',', '.')) || 0;
-          add(r.mat_code, { code: r.mat_code, label: r.mat_name || r.mat_code, _type: 'desky', _m: 0, _isM: isM, _txt: txt }, c => {
-            if (isM && c._isM) c._m += num; else { c._isM = isM; c._txt = txt; c._m = isM ? num : 0; }
-          });
+          const part = `${ks} × ${fmtAmount(r.amount)}`;
+          add(r.mat_code, { code: r.mat_code, label: r.mat_name || r.mat_code, _type: 'desky', _parts: [] }, c => { c._parts.push(part); });
         }
       } else {
         add(r.mat_code, { code: r.mat_code, label: r.mat_name || r.mat_code, _type: 'ldtd', _m2: 0 }, c => { c._m2 += rowM2(r); });
@@ -159,7 +155,7 @@ function buildHtml(order, company) {
   for (const item of qrMap.values()) {
     let amount;
     if (item._type === 'kusy') amount = `${item._ks} ks`;
-    else if (item._type === 'desky') amount = item._isM ? `${+item._m.toFixed(3)} bm` : item._txt;
+    else if (item._type === 'desky') amount = item._parts.join(' + ');
     else if (item._type === 'hrana') amount = item._bm > 0 ? `${item._bm.toFixed(3)} bm` : '—';
     else amount = item._m2 > 0 ? `${item._m2.toFixed(3)} m²` : '—';
     qrItems.push({ code: item.code, label: item.label, amount, _type: item._type });

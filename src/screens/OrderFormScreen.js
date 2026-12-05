@@ -308,7 +308,7 @@ function OrderRow({ row, onChange, onDelete, sheetType: defaultType, index }) {
       {sheetType === 'desky' ? (
         <View style={styles.dimsRow}>
           <View style={styles.dimField}>
-            <Text style={styles.label}>Délka v bm (nebo ks)</Text>
+            <Text style={styles.label}>Délka 1 kusu v bm</Text>
             <TextInput
               style={styles.dimInput}
               value={row.amount}
@@ -355,9 +355,9 @@ function OrderRow({ row, onChange, onDelete, sheetType: defaultType, index }) {
           </View>
         </View>
       ) : null}
-      {sheetType !== 'desky' && (
+      {(
         <View style={styles.qtyWrap}>
-          <Text style={styles.qtyLabel}>Počet kusů</Text>
+          <Text style={styles.qtyLabel}>{sheetType === 'desky' ? 'Počet kusů (každý o dané délce)' : 'Počet kusů'}</Text>
           <QtyInput value={row.quantity} onChange={v => set('quantity', v)} />
         </View>
       )}
