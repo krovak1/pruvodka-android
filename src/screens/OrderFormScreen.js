@@ -353,17 +353,12 @@ function OrderRow({ row, onChange, onDelete, sheetType: defaultType, index }) {
               placeholderTextColor={C.muted}
             />
           </View>
-          <View style={styles.dimFieldSm}>
-            <Text style={styles.label}>ks</Text>
-            <QtyInput value={row.quantity} onChange={v => set('quantity', v)} />
-          </View>
         </View>
-      ) : (
-        <View style={styles.dimsRow}>
-          <View style={styles.dimFieldSm}>
-            <Text style={styles.label}>ks</Text>
-            <QtyInput value={row.quantity} onChange={v => set('quantity', v)} />
-          </View>
+      ) : null}
+      {sheetType !== 'desky' && (
+        <View style={styles.qtyWrap}>
+          <Text style={styles.qtyLabel}>Počet kusů</Text>
+          <QtyInput value={row.quantity} onChange={v => set('quantity', v)} />
         </View>
       )}
 
@@ -892,21 +887,23 @@ const styles = StyleSheet.create({
   calcText: { fontSize: 12, color: C.muted, fontWeight: '600' },
 
   // +/- počet kusů
+  qtyWrap: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 10 },
+  qtyLabel: { fontSize: 14, fontWeight: '700', color: C.text },
   qtyRow: {
     flexDirection: 'row', alignItems: 'center',
-    borderWidth: 1, borderColor: C.border, borderRadius: 8,
-    overflow: 'hidden', height: 38,
+    borderWidth: 2, borderColor: C.primary, borderRadius: 12,
+    overflow: 'hidden', height: 52,
   },
   qtyBtn: {
-    width: 34, height: 38,
-    backgroundColor: '#F0F0F0',
+    width: 56, height: 52,
+    backgroundColor: C.primary,
     justifyContent: 'center', alignItems: 'center',
   },
-  qtyBtnText: { fontSize: 20, fontWeight: '700', color: C.text, lineHeight: 24 },
+  qtyBtnText: { fontSize: 30, fontWeight: '700', color: '#fff', lineHeight: 34 },
   qtyInput: {
-    flex: 1, fontSize: 15, fontWeight: '700',
+    width: 76, fontSize: 24, fontWeight: '800',
     color: C.text, textAlign: 'center',
-    paddingVertical: 0,
+    paddingVertical: 0, backgroundColor: '#fff',
   },
 
   // Přidat tlačítko
