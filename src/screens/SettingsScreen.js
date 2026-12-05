@@ -4,9 +4,10 @@
 import React, { useState, useEffect } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity,
-  StyleSheet, ScrollView, Alert,
+  StyleSheet, ScrollView, Alert, ActivityIndicator,
 } from 'react-native';
 import { getSetting, setSetting } from '../db';
+import { discoverPrinters } from '../discover';
 
 const C = {
   primary: '#E3000B',
@@ -44,6 +45,10 @@ export default function SettingsScreen() {
   const [printerPort, setPrinterPort] = useState('9100');
   const [method, setMethod] = useState('raw');
   const [saved, setSaved] = useState(false);
+  const [printerPath, setPrinterPath] = useState('/ipp/print');
+  const [scanning, setScanning] = useState(false);
+  const [progress, setProgress] = useState({ p: 0, text: '' });
+  const [found, setFound] = useState(null);
 
   useEffect(() => {
     (async () => {
@@ -51,6 +56,7 @@ export default function SettingsScreen() {
       setPrinterIp(await getSetting('printer_ip', ''));
       setPrinterPort(await getSetting('printer_port', '9100'));
       setMethod(await getSetting('printer_method', 'raw'));
+      setPrinterPath(await getSetting('printer_path', '/ipp/print'));
     })();
   }, []);
 
@@ -59,8 +65,34 @@ export default function SettingsScreen() {
     await setSetting('printer_ip', printerIp);
     await setSetting('printer_port', printerPort || '9100');
     await setSetting('printer_method', method);
+    await setSetting('printer_path', printerPath || '/ipp/print');
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
+  };
+
+  const choose = async pr => {
+    setPrinterIp(pr.ip);
+    setPrinterPort(pr.port);
+    setMethod(pr.method);
+    setPrinterPath(pr.path);
+    await setSetting('printer_ip', pr.ip);
+    await setSetting('printer_port', pr.port);
+    await setSetting('printer_method', pr.method);
+    await setSetting('printer_path', pr.path);
+  };
+
+  const scan = async () => {
+    setScanning(true);
+    setFound(null);
+    try {
+      const list = await discoverPrinters((p, text) => setProgress({ p, text }));
+      setFound(list);
+      if (list.length) await choose(list[0]); // automaticky nejlepší
+    } catch (e) {
+      Alert.alert('Hledání se nezdařilo', e.message);
+    } finally {
+      setScanning(false);
+    }
   };
 
   return (
@@ -80,6 +112,36 @@ export default function SettingsScreen() {
       {/* Tiskárna */}
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>🖨️ Tiskárna</Text>
+
+        <TouchableOpacity style={styles.scanBtn} onPress={scan} disabled={scanning}>
+          {scanning
+            ? <ActivityIndicator color="#fff" />
+            : <Text style={styles.scanBtnText}>🔍 Najít tiskárnu v síti</Text>}
+        </TouchableOpacity>
+        {scanning && (
+          <View style={{ marginBottom: 12 }}>
+            <View style={styles.barBg}><View style={[styles.barFill, { width: `${Math.round(progress.p * 100)}%` }]} /></View>
+            <Text style={styles.scanText}>{progress.text}</Text>
+          </View>
+        )}
+        {found && found.length === 0 && (
+          <Text style={styles.scanText}>
+            Žádná tiskárna nenalezena. Zkontrolujte, že je telefon na stejné wifi jako tiskárna, nebo zadejte IP ručně.
+          </Text>
+        )}
+        {found && found.map((pr, i) => (
+          <TouchableOpacity
+            key={pr.ip}
+            style={[styles.found, pr.ip === printerIp && styles.foundActive]}
+            onPress={() => choose(pr)}
+          >
+            <Text style={styles.foundName}>{pr.label}{i === 0 ? '  ★' : ''}</Text>
+            <Text style={styles.foundNote}>{pr.ip} · {pr.note}</Text>
+          </TouchableOpacity>
+        ))}
+        {found && found.length > 0 && (
+          <Text style={styles.scanText}>Vybráno automaticky nejlepší (★). Klepnutím vyberete jinou.</Text>
+        )}
 
         <Field
           label="IP adresa tiskárny"
@@ -161,6 +223,16 @@ const styles = StyleSheet.create({
   methodBtnActive: { borderColor: C.primary, backgroundColor: '#FFF0F0' },
   methodText: { fontSize: 13, color: C.muted, fontWeight: '500', textAlign: 'center' },
   methodTextActive: { color: C.primary, fontWeight: '700' },
+
+  scanBtn: { backgroundColor: '#1565C0', borderRadius: 10, padding: 14, alignItems: 'center', marginBottom: 12 },
+  scanBtnText: { color: '#fff', fontWeight: '700', fontSize: 15 },
+  barBg: { height: 6, backgroundColor: '#E0E0E0', borderRadius: 3, overflow: 'hidden' },
+  barFill: { height: 6, backgroundColor: '#1565C0' },
+  scanText: { fontSize: 12, color: C.muted, marginTop: 6, marginBottom: 6 },
+  found: { padding: 12, borderRadius: 10, borderWidth: 1.5, borderColor: C.border, backgroundColor: '#F9F9F9', marginBottom: 8 },
+  foundActive: { borderColor: '#2E7D32', backgroundColor: '#E8F5E9' },
+  foundName: { fontSize: 14, fontWeight: '700', color: C.text },
+  foundNote: { fontSize: 12, color: C.muted, marginTop: 2 },
 
   saveBtn: {
     backgroundColor: C.primary,

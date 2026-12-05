@@ -44,7 +44,7 @@ function ippAttr(tag, name, value) {
   return [tag, (n.length >> 8) & 255, n.length & 255, ...n, (v.length >> 8) & 255, v.length & 255, ...v];
 }
 
-function ippHeader(ip, port) {
+function ippHeader(ip, port, path) {
   return new Uint8Array([
     0x01, 0x01,             // IPP 1.1
     0x00, 0x02,             // Print-Job
@@ -52,7 +52,7 @@ function ippHeader(ip, port) {
     0x01,                   // operation-attributes-tag
     ...ippAttr(0x47, 'attributes-charset', 'utf-8'),
     ...ippAttr(0x48, 'attributes-natural-language', 'en'),
-    ...ippAttr(0x45, 'printer-uri', `ipp://${ip}:${port}/ipp/print`),
+    ...ippAttr(0x45, 'printer-uri', `ipp://${ip}:${port}${path}`),
     ...ippAttr(0x42, 'requesting-user-name', 'pruvodka'),
     ...ippAttr(0x42, 'job-name', 'Pruvodka zbozi'),
     ...ippAttr(0x49, 'document-format', 'application/pdf'),
@@ -60,14 +60,15 @@ function ippHeader(ip, port) {
   ]);
 }
 
-async function printViaIpp(ip, port, pdfBytes) {
-  const head = ippHeader(ip, port);
+async function printViaIpp(ip, port, pdfBytes, path = '/ipp/print') {
+  const head = ippHeader(ip, port, path);
   const all = new Uint8Array(head.length + pdfBytes.length);
   all.set(head, 0);
   all.set(pdfBytes, head.length);
-  const path = FileSystem.cacheDirectory + 'ipp-job.bin';
-  await FileSystem.writeAsStringAsync(path, bytesToB64(all), { encoding: FileSystem.EncodingType.Base64 });
-  const res = await FileSystem.uploadAsync(`http://${ip}:${port}/ipp/print`, path, {
+  const urlPath = path;
+  const path_ = FileSystem.cacheDirectory + 'ipp-job.bin';
+  await FileSystem.writeAsStringAsync(path_, bytesToB64(all), { encoding: FileSystem.EncodingType.Base64 });
+  const res = await FileSystem.uploadAsync(`http://${ip}:${port}${urlPath}`, path_, {
     httpMethod: 'POST',
     uploadType: FileSystem.FileSystemUploadType.BINARY_CONTENT,
     headers: { 'Content-Type': 'application/ipp' },
@@ -103,7 +104,7 @@ export async function printToDefaultPrinter(order) {
 
   if (method === 'ipp') {
     if (port === '9100') port = '631';
-    await printViaIpp(ip, port, b64ToBytes(pdfB64));
+    await printViaIpp(ip, port, b64ToBytes(pdfB64), (await getSetting('printer_path', '/ipp/print')) || '/ipp/print');
   } else {
     await printViaRaw(ip, port, pdfB64);
   }
