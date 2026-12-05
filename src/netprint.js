@@ -104,7 +104,7 @@ export async function printToDefaultPrinter(order) {
   if (!ip) throw new Error('V Nastavení není vyplněná IP adresa tiskárny.');
 
   const company = await getSetting('company_name', 'HORNBACH');
-  const { uri } = await Print.printToFileAsync({ html: buildOrderHtml(order, company), base64: false });
+  const { uri } = await Print.printToFileAsync({ html: buildOrderHtml(order, company), base64: false, width: 595, height: 842 });
   const pdfB64 = await FileSystem.readAsStringAsync(uri, { encoding: FileSystem.EncodingType.Base64 });
 
   if (method === 'ipp') {

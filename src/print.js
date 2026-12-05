@@ -78,7 +78,7 @@ export function buildOrderHtml(order, company) {
       <div style="position:absolute;top:3px;bottom:3px;left:3px;right:3px;background:#eee"></div>
     </div>`;
 
-  const matCell = r => `<td><div style="font-weight:600">${r.mat_name || ''}</div>${r.mat_code ? `<div style="font-size:9px;color:#888">Kód: ${r.mat_code}</div>` : ''}</td>`;
+  const matCell = r => `<td><div style="font-weight:600">${r.mat_name || ''}</div>${r.mat_code ? `<div style="font-size:12px;color:#888">Kód: ${r.mat_code}</div>` : ''}</td>`;
   const bgOf = idx => idx % 2 === 0 ? '#fff' : '#fafafa';
 
   /* ── sekce tabulek podle druhu ── */
@@ -88,21 +88,21 @@ export function buildOrderHtml(order, company) {
     let ks = 0, m2 = 0, bm = 0;
 
     if (kind === 'desky') {
-      head = `<tr style="background:${RED};color:#fff"><th style="text-align:left">Výrobek</th><th style="width:130px">Ks × délka (bm)</th><th style="text-align:left;width:160px">Poznámka</th></tr>`;
+      head = `<tr style="background:${RED};color:#fff"><th style="text-align:left">Výrobek</th><th style="width:169px">Ks × délka (bm)</th><th style="text-align:left;width:208px">Poznámka</th></tr>`;
       body = kr.filter(r => r.amount).map((r, i) => `
         <tr style="background:${bgOf(i)}">${matCell(r)}
           <td style="text-align:center;font-weight:bold">${r.quantity || 1} × ${fmtAmount(r.amount)}</td>
           <td>${r.note || ''}</td></tr>`).join('');
     } else if (kind === 'kusy') {
-      head = `<tr style="background:${RED};color:#fff"><th style="width:40px">Ks</th><th style="text-align:left">Materiál</th></tr>`;
+      head = `<tr style="background:${RED};color:#fff"><th style="width:52px">Ks</th><th style="text-align:left">Materiál</th></tr>`;
       body = kr.map((r, i) => { ks += r.quantity || 0; return `
         <tr style="background:${bgOf(i)}"><td style="text-align:center;font-weight:bold">${r.quantity || 0}</td>${matCell(r)}</tr>`; }).join('');
       foot = `<tr style="background:#f0f0f0;font-weight:bold;border-top:2px solid ${RED}"><td style="text-align:center">${ks} ks</td><td>CELKEM</td></tr>`;
     } else {
       const edge = kind === 'ldtd';
-      head = `<tr style="background:${RED};color:#fff"><th style="width:30px">Ks</th><th style="text-align:left">Materiál</th>
-        <th style="width:52px">Délka<br>(mm)</th><th style="width:52px">Šířka<br>(mm)</th><th style="width:44px">m²</th>
-        ${edge ? '<th style="text-align:left">ABS Hrana</th><th style="width:60px">Olepení</th><th style="width:44px">BM</th>' : ''}</tr>`;
+      head = `<tr style="background:${RED};color:#fff"><th style="width:39px">Ks</th><th style="text-align:left">Materiál</th>
+        <th style="width:68px">Délka<br>(mm)</th><th style="width:68px">Šířka<br>(mm)</th><th style="width:57px">m²</th>
+        ${edge ? '<th style="text-align:left">ABS Hrana</th><th style="width:78px">Olepení</th><th style="width:57px">BM</th>' : ''}</tr>`;
       body = kr.map((r, i) => {
         const q = r.quantity || 0, a = r.dim_a || 0, b = r.dim_b || 0;
         const rm2 = rowM2(r), rbm = edge ? edgeBm(r) : 0, sides = r.edge_sides || '';
@@ -111,14 +111,14 @@ export function buildOrderHtml(order, company) {
           <td style="text-align:center;font-weight:bold">${q}</td>${matCell(r)}
           <td style="text-align:center">${a || ''}</td><td style="text-align:center">${b || ''}</td>
           <td style="text-align:center">${rm2 > 0 ? rm2.toFixed(3) : ''}</td>
-          ${edge ? `<td><div style="font-weight:500;font-size:10px">${r.edge_name || ''}</div>${r.edge_code ? `<div style="font-size:8px;color:#888">Kód: ${r.edge_code}</div>` : ''}</td>
-          <td style="text-align:center">${edgeDiagram(sides)}<div style="font-size:9px;color:#555">${sides.split('').join(' ')}</div></td>
+          ${edge ? `<td><div style="font-weight:500;font-size:14px">${r.edge_name || ''}</div>${r.edge_code ? `<div style="font-size:11px;color:#888">Kód: ${r.edge_code}</div>` : ''}</td>
+          <td style="text-align:center">${edgeDiagram(sides)}<div style="font-size:12px;color:#555">${sides.split('').join(' ')}</div></td>
           <td style="text-align:center">${rbm > 0 ? rbm.toFixed(3) : ''}</td>` : ''}</tr>`;
       }).join('');
       foot = `<tr style="background:#f0f0f0;font-weight:bold;border-top:2px solid ${RED}">
         <td style="text-align:center">${ks}</td><td>CELKEM</td><td></td><td></td>
-        <td style="text-align:center">${m2.toFixed(3)} m²</td>
-        ${edge ? `<td></td><td></td><td style="text-align:center">${bm.toFixed(3)} bm</td>` : ''}</tr>`;
+        <td style="text-align:center;white-space:nowrap">${m2.toFixed(3)} m²</td>
+        ${edge ? `<td></td><td></td><td style="text-align:center;white-space:nowrap">${bm.toFixed(3)} bm</td>` : ''}</tr>`;
     }
     return `<div class="section-title">${kinds.length > 1 ? SHEET_LABELS[kind] + ' – ' : ''}Objednané položky:</div>
       <table><thead>${head}</thead><tbody>${body}${foot}</tbody></table>`;
@@ -167,7 +167,7 @@ export function buildOrderHtml(order, company) {
     const prefix = item._type === 'hrana' ? 'ABS Hrana' : 'Material';
     return `
     <div class="qr-box">
-      <div class="qr-svg">${qrSvg(item.code, 72)}</div>
+      <div class="qr-svg">${qrSvg(item.code, 104)}</div>
       <div class="qr-info">
         <div class="qr-label"><strong>${prefix}:</strong> ${item.label || item.code}</div>
         <div class="qr-code-txt">Kód: ${item.code}</div>
@@ -186,30 +186,30 @@ export function buildOrderHtml(order, company) {
 <meta charset="utf-8">
 <style>
   * { margin:0; padding:0; box-sizing:border-box; }
-  body { font-family: Helvetica, Arial, sans-serif; font-size:11px; color:#282828; padding:12mm; }
-  h1 { font-size:20px; font-weight:bold; text-align:center; margin-bottom:4px; }
-  h2 { font-size:13px; color:${RED}; text-align:center; margin-bottom:6px; }
+  body { font-family: Helvetica, Arial, sans-serif; font-size:15px; color:#282828; padding:0; }
+  h1 { font-size:27px; font-weight:bold; text-align:center; margin-bottom:4px; }
+  h2 { font-size:18px; color:${RED}; text-align:center; margin-bottom:6px; }
   .divider { border:none; border-top:2px solid ${RED}; margin:6px 0 10px; }
-  .info-row { font-size:10px; color:#555; margin-bottom:3px; }
-  .profi-badge { border:1px solid #FF6F00; color:#FF6F00; font-weight:bold; font-size:9px; padding:1px 5px; border-radius:3px; margin-left:6px; }
-  .flags { font-size:10px; color:#333; margin:3px 0; }
-  table { width:100%; border-collapse:collapse; margin-top:6px; font-size:10px; }
-  th, td { padding:4px 6px; border-bottom:1px solid #e8e8e8; }
-  th { font-size:9px; text-align:center; }
+  .info-row { font-size:14px; color:#555; margin-bottom:3px; }
+  .profi-badge { border:1px solid #FF6F00; color:#FF6F00; font-weight:bold; font-size:12px; padding:1px 5px; border-radius:3px; margin-left:6px; }
+  .flags { font-size:14px; color:#333; margin:3px 0; }
+  table { width:100%; border-collapse:collapse; margin-top:6px; font-size:14px; }
+  th, td { padding:7px 7px; border-bottom:1px solid #e8e8e8; }
+  th { font-size:12px; text-align:center; }
   td { vertical-align:middle; }
   tbody tr { page-break-inside: avoid; }
   thead { display: table-header-group; }
-  .section-title { font-size:12px; font-weight:bold; margin:10px 0 4px; }
-  .qr-header { background:${RED}; color:#fff; font-size:13px; font-weight:bold; text-align:center; padding:6px; margin-top:14px; border-radius:3px; }
+  .section-title { font-size:16px; font-weight:bold; margin:10px 0 4px; }
+  .qr-header { background:${RED}; color:#fff; font-size:18px; font-weight:bold; text-align:center; padding:6px; margin-top:14px; border-radius:3px; }
   .qr-grid { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
-  .qr-box { display:flex; align-items:center; gap:10px; border:1px solid #ccc; border-radius:4px; padding:8px 10px; background:#fafafa; width:calc(50% - 4px); }
+  .qr-box { display:flex; align-items:center; gap:10px; border:1px solid #ccc; border-radius:4px; padding:10px 12px; background:#fafafa; width:calc(50% - 4px); }
   .qr-svg { flex-shrink:0; }
   .qr-info { flex:1; min-width:0; }
-  .qr-label { font-size:10px; font-weight:bold; color:#282828; margin-bottom:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:160px; }
-  .qr-code-txt { font-size:12px; color:#000; font-weight:bold; margin-bottom:5px; }
-  .qr-amount { font-size:13px; font-weight:bold; color:${RED}; }
-  .footer-line { border-top:1px solid #ccc; padding-top:4px; font-size:9px; color:#888; display:flex; justify-content:space-between; margin-top:14px; }
-  @page { margin: 8mm; }
+  .qr-label { font-size:14px; font-weight:bold; color:#282828; margin-bottom:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; }
+  .qr-code-txt { font-size:16px; color:#000; font-weight:bold; margin-bottom:5px; }
+  .qr-amount { font-size:18px; font-weight:bold; color:${RED}; }
+  .footer-line { border-top:1px solid #ccc; padding-top:4px; font-size:12px; color:#888; display:flex; justify-content:space-between; margin-top:14px; }
+  @page { margin: 6mm; }
 </style>
 </head>
 <body>
@@ -226,7 +226,7 @@ export function buildOrderHtml(order, company) {
     ${order.charge_cuts   ? `<div class="flags">✓ Účtovat řezy</div>` : ''}
     ${order.charge_gluing && anyLDTD ? `<div class="flags">✓ Účtovat lepení hrany</div>` : ''}
   </div>
-  <div style="font-size:14px;font-weight:bold;color:${RED}">${company}</div>
+  <div style="font-size:19px;font-weight:bold;color:${RED}">${company}</div>
 </div>
 
 ${sections}
@@ -245,7 +245,7 @@ ${qrSection}
 export async function printToPdf(order) {
   const company = await getSetting('company_name', 'HORNBACH');
   const html = buildOrderHtml(order, company);
-  const { uri } = await Print.printToFileAsync({ html, base64: false });
+  const { uri } = await Print.printToFileAsync({ html, base64: false, width: 595, height: 842 });
   if (await Sharing.isAvailableAsync()) {
     await Sharing.shareAsync(uri, {
       mimeType: 'application/pdf',
