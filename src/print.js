@@ -157,7 +157,7 @@ export function buildOrderHtml(order, company) {
     if (item._type === 'kusy') amount = `${item._ks} ks`;
     else if (item._type === 'desky') amount = item._parts.join(' + ');
     else if (item._type === 'hrana') amount = item._bm > 0 ? `${item._bm.toFixed(3)} bm` : '—';
-    else amount = item._m2 > 0 ? `${item._m2.toFixed(3)} m²` : '—';
+    else amount = item._m2 > 0 ? `1 × ${+item._m2.toFixed(3)} m²` : '—';
     qrItems.push({ code: item.code, label: item.label, amount, _type: item._type });
   }
 
