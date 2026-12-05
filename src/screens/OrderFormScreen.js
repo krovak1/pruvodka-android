@@ -64,18 +64,25 @@ function emptyRow(kind = 'ldtd') {
   };
 }
 
-// ─── Mini diagram stran ───────────────────────────────────────────────────────
+// ─── Mini diagram stran (obdélník: C nahoře, A dole, B vpravo, D vlevo) ───────
 function EdgeDiagram({ sides = '' }) {
-  const has = s => sides.includes(s);
+  const col = ch => (sides.includes(ch) ? C.primary : '#D5D5D5');
+  const T = 5; // tloušťka hrany
   return (
-    <View style={styles.diagram}>
-      {has('B') && <View style={[styles.diagSide, styles.diagTop]}><Text style={styles.diagLabel}>B</Text></View>}
-      <View style={styles.diagMiddle}>
-        {has('A') && <View style={[styles.diagSide, styles.diagLeft]}><Text style={styles.diagLabel}>A</Text></View>}
-        <View style={styles.diagCenter} />
-        {has('C') && <View style={[styles.diagSide, styles.diagRight]}><Text style={styles.diagLabel}>C</Text></View>}
+    <View style={{ width: 84, height: 62, alignItems: 'center', justifyContent: 'center' }}>
+      <Text style={styles.diagLetter}>C</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+        <Text style={styles.diagLetter}>D</Text>
+        <View style={{
+          width: 56, height: 34, backgroundColor: '#F2F2F2', marginHorizontal: 3,
+          borderTopWidth: T, borderTopColor: col('C'),
+          borderBottomWidth: T, borderBottomColor: col('A'),
+          borderLeftWidth: T, borderLeftColor: col('D'),
+          borderRightWidth: T, borderRightColor: col('B'),
+        }} />
+        <Text style={styles.diagLetter}>B</Text>
       </View>
-      {has('D') && <View style={[styles.diagSide, styles.diagBottom]}><Text style={styles.diagLabel}>D</Text></View>}
+      <Text style={styles.diagLetter}>A</Text>
     </View>
   );
 }
@@ -840,7 +847,9 @@ const styles = StyleSheet.create({
   edgeBtnText: { fontSize: 16, fontWeight: '700', color: C.muted },
   edgeBtnTextActive: { color: C.edge },
 
-  // Mini diagram
+  diagLetter: { fontSize: 9, fontWeight: '700', color: C.muted, lineHeight: 11 },
+
+  // Mini diagram (původní styly)
   diagram: { width: 60, height: 60, position: 'relative' },
   diagTop: {
     position: 'absolute', top: 0, left: 10, right: 10, height: 14,
