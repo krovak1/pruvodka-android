@@ -223,8 +223,6 @@ export function buildOrderHtml(order, company) {
     <div class="info-row"><strong>Datum:</strong> ${dateStr} &nbsp; <strong>Čas:</strong> ${timeStr}</div>
     <div class="info-row"><strong>Číslo:</strong> ${order.order_number || '—'}</div>
     ${order.customer ? `<div class="info-row"><strong>Zákazník:</strong> ${order.customer}${order.is_profi ? '<span class="profi-badge">PROFI</span>' : ''}</div>` : ''}
-    ${order.charge_cuts   ? `<div class="flags">✓ Účtovat řezy</div>` : ''}
-    ${order.charge_gluing && anyLDTD ? `<div class="flags">✓ Účtovat lepení hrany</div>` : ''}
   </div>
   <div style="font-size:19px;font-weight:bold;color:${RED}">${company}</div>
 </div>

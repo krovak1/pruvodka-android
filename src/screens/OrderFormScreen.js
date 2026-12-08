@@ -563,8 +563,6 @@ export default function OrderFormScreen({ route, navigation }) {
     );
   }
 
-  const sheetLabel = SHEET_TYPES.find(t => t.key === sheetType)?.label || sheetType;
-
   return (
     <KeyboardAvoidingView
       style={{ flex: 1, backgroundColor: C.bg }}
@@ -608,36 +606,6 @@ export default function OrderFormScreen({ route, navigation }) {
                 </Text>
               </TouchableOpacity>
             </View>
-          </View>
-
-          {/* Typ listu */}
-          <TouchableOpacity style={styles.sheetTypeBtn} onPress={() => setTypeModal(true)}>
-            <Text style={styles.sheetTypeBtnText}>{sheetLabel}</Text>
-            <Text style={{ color: C.muted, marginLeft: 4 }}>▼</Text>
-          </TouchableOpacity>
-
-          {/* Přepínače */}
-          <View style={styles.togglesRow}>
-            <View style={styles.toggleItem}>
-              <Switch
-                value={chargeCuts}
-                onValueChange={setChargeCuts}
-                trackColor={{ true: C.primary }}
-                thumbColor="#fff"
-              />
-              <Text style={styles.toggleLabel}>✂️ Účtovat řezy</Text>
-            </View>
-            {hasKind("ldtd") && (
-              <View style={styles.toggleItem}>
-                <Switch
-                  value={chargeGluing}
-                  onValueChange={setChargeGluing}
-                  trackColor={{ true: C.primary }}
-                  thumbColor="#fff"
-                />
-                <Text style={styles.toggleLabel}>🔧 Účtovat lepení</Text>
-              </View>
-            )}
           </View>
         </View>
 
