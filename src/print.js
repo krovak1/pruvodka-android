@@ -139,8 +139,9 @@ export function buildOrderHtml(order, company) {
         add(r.mat_code, { code: r.mat_code, label: r.mat_name || r.mat_code, _type: 'kusy', _ks: 0 }, c => { c._ks += ks; });
       } else if (kind === 'desky') {
         if (r.amount) {
-          const part = `${ks} × ${fmtAmount(r.amount)}`;
-          add(r.mat_code, { code: r.mat_code, label: r.mat_name || r.mat_code, _type: 'desky', _parts: [] }, c => { c._parts.push(part); });
+          // Stejný výrobek + stejná délka = jeden QR (součet kusů); jiná délka = vlastní QR
+          const len = fmtAmount(r.amount);
+          add(`${r.mat_code}|${len}`, { code: r.mat_code, label: r.mat_name || r.mat_code, _type: 'desky', _len: len, _ks: 0 }, c => { c._ks += ks; });
         }
       } else {
         add(r.mat_code, { code: r.mat_code, label: r.mat_name || r.mat_code, _type: 'ldtd', _m2: 0 }, c => { c._m2 += rowM2(r); });
@@ -155,7 +156,7 @@ export function buildOrderHtml(order, company) {
   for (const item of qrMap.values()) {
     let amount;
     if (item._type === 'kusy') amount = `${item._ks} ks`;
-    else if (item._type === 'desky') amount = item._parts.join(' + ');
+    else if (item._type === 'desky') amount = `${item._ks} × ${item._len}`;
     else if (item._type === 'hrana') amount = item._bm > 0 ? `${item._bm.toFixed(3)} bm` : '—';
     else amount = item._m2 > 0 ? `1 × ${+item._m2.toFixed(3)} m²` : '—';
     qrItems.push({ code: item.code, label: item.label, amount, _type: item._type });
