@@ -55,7 +55,7 @@ export function buildOrderHtml(order, company) {
   const fmtAmount = (v) => {
     const t = String(v || '').trim().replace(',', '.');
     if (!t) return '';
-    return /^[0-9]*\.?[0-9]+$/.test(t) ? `${t} bm` : t;
+    return /^[0-9]*\.?[0-9]+$/.test(t) ? `${+t} bm` : t;
   };
 
   const edgeBm = (r) => {
@@ -89,9 +89,9 @@ export function buildOrderHtml(order, company) {
 
     if (kind === 'desky') {
       head = `<tr style="background:${RED};color:#fff"><th style="text-align:left">Výrobek</th><th style="width:169px">Ks × délka (bm)</th><th style="text-align:left;width:208px">Poznámka</th></tr>`;
-      body = kr.filter(r => r.amount).map((r, i) => `
+      body = kr.map((r, i) => `
         <tr style="background:${bgOf(i)}">${matCell(r)}
-          <td style="text-align:center;font-weight:bold">${r.quantity || 1} × ${fmtAmount(r.amount)}</td>
+          <td style="text-align:center;font-weight:bold">${fmtAmount(r.amount) ? `${r.quantity || 1} × ${fmtAmount(r.amount)}` : `${r.quantity || 1} ks`}</td>
           <td>${r.note || ''}</td></tr>`).join('');
     } else if (kind === 'kusy') {
       head = `<tr style="background:${RED};color:#fff"><th style="width:52px">Ks</th><th style="text-align:left">Materiál</th></tr>`;
@@ -138,10 +138,13 @@ export function buildOrderHtml(order, company) {
       if (kind === 'kusy') {
         add(r.mat_code, { code: r.mat_code, label: r.mat_name || r.mat_code, _type: 'kusy', _ks: 0 }, c => { c._ks += ks; });
       } else if (kind === 'desky') {
-        if (r.amount) {
+        const len = fmtAmount(r.amount);
+        if (len) {
           // Stejný výrobek + stejná délka = jeden QR (součet kusů); jiná délka = vlastní QR
-          const len = fmtAmount(r.amount);
           add(`${r.mat_code}|${len}`, { code: r.mat_code, label: r.mat_name || r.mat_code, _type: 'desky', _len: len, _ks: 0 }, c => { c._ks += ks; });
+        } else {
+          // Bez délky (služby, lišty na kusy) = počet kusů
+          add(`${r.mat_code}|ks`, { code: r.mat_code, label: r.mat_name || r.mat_code, _type: 'kusy', _ks: 0 }, c => { c._ks += ks; });
         }
       } else {
         add(r.mat_code, { code: r.mat_code, label: r.mat_name || r.mat_code, _type: 'ldtd', _m2: 0 }, c => { c._m2 += rowM2(r); });

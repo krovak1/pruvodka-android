@@ -655,7 +655,7 @@ export default function OrderFormScreen({ route, navigation }) {
           {hasKind('desky') && (
             <View style={styles.summaryRow}>
               <Text style={styles.summaryLabel}>Desky / parapety / lišty (bm):</Text>
-              <Text style={styles.summaryVal}>{rows.filter(r => kindOf(r) === 'desky' && r.mat_name && r.amount).length} pol.</Text>
+              <Text style={styles.summaryVal}>{rows.filter(r => kindOf(r) === 'desky' && r.mat_name).length} pol.</Text>
             </View>
           )}
         </View>
