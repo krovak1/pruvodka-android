@@ -22,8 +22,7 @@ import {
 import { printToPdf } from '../print';
 import { printToDefaultPrinter } from '../netprint';
 import { useStyles } from '../theme';
-import QrKiosk from '../components/QrKiosk';
-import { buildQrItems, parseExtras } from '../calc';
+import { parseExtras } from '../calc';
 
 // ─── Barvy ───────────────────────────────────────────────────────────────────
 
@@ -216,7 +215,6 @@ function ExtrasEditor({ value = [], onChange }) {
   const list = value || [];
   const upd = (k, patch) => onChange(list.map(e => e._k === k ? { ...e, ...patch } : e));
   const del = k => onChange(list.filter(e => e._k !== k));
-  const add = () => onChange([...list, { _k: Math.random().toString(36).slice(2), name: '', code: '', qty: '1' }]);
   return (
     <View style={styles.extrasBox}>
       <Text style={styles.extrasTitle}>➕ Kusové položky <Text style={{ color: C.muted, fontWeight: '400' }}>(frézování, panty, šikmý řez…)</Text></Text>
@@ -238,12 +236,15 @@ function ExtrasEditor({ value = [], onChange }) {
           </View>
         </View>
       ))}
-      <TouchableOpacity onPress={add} style={styles.extraAdd} activeOpacity={0.8}>
-        <Text style={{ color: C.primary, fontWeight: '700' }}>＋ Přidat kusovou položku</Text>
-      </TouchableOpacity>
     </View>
   );
 }
+
+// Celé kusy: materiály i výrobky a služby (frézování, rohový spoj…)
+const searchWhole = async q => {
+  const [p, m] = await Promise.all([searchProducts(q), searchMaterials(q)]);
+  return [...p, ...m].map((x, i) => ({ ...x, id: `${i}-${x.id}` }));
+};
 
 // ─── Jeden řádek ─────────────────────────────────────────────────────────────
 function OrderRow({ row, onChange, onDelete, onDuplicate, sheetType: defaultType, index }) {
@@ -306,11 +307,11 @@ function OrderRow({ row, onChange, onDelete, onDuplicate, sheetType: defaultType
 
       {/* Materiál */}
       <View style={styles.fieldRow}>
-        <Text style={styles.label}>{sheetType === 'desky' ? 'Výrobek (prodej na bm)' : 'Materiál (prodej na m²)'}</Text>
+        <Text style={styles.label}>{sheetType === 'desky' ? 'Výrobek (prodej na bm)' : sheetType === 'kusy' ? 'Materiál / služba (ks)' : 'Materiál (prodej na m²)'}</Text>
         <AutoInput
           value={row.mat_name}
           placeholder={sheetType === 'desky' ? 'Název výrobku…' : 'Vyberte nebo napište…'}
-          fetchFn={sheetType === 'desky' ? searchProducts : searchMaterials}
+          fetchFn={sheetType === 'desky' ? searchProducts : sheetType === 'kusy' ? searchWhole : searchMaterials}
           onChangeText={v => set('mat_name', v)}
           onSelect={handleSelectMaterial}
         />
@@ -409,7 +410,7 @@ function OrderRow({ row, onChange, onDelete, onDuplicate, sheetType: defaultType
         </View>
       )}
 
-      {(sheetType === 'ldtd' || sheetType === 'osb' || (sheetType === 'desky' && row.extras?.length > 0)) && (
+      {row.extras?.length > 0 && (
         <ExtrasEditor value={row.extras} onChange={v => set('extras', v)} />
       )}
 
@@ -441,7 +442,6 @@ export default function OrderFormScreen({ route, navigation }) {
   const [rows, setRows] = useState([]);
   const [printing, setPrinting] = useState(false);
   const [addModal, setAddModal] = useState(false);
-  const [kiosk, setKiosk] = useState(false);
   const [undoRow, setUndoRow] = useState(null);   // { row, idx }
   const undoTimer = React.useRef(null);
 
@@ -754,9 +754,6 @@ export default function OrderFormScreen({ route, navigation }) {
         </View>
 
         {/* ── Tlačítka ──────────────────────────────────────────────────── */}
-        <TouchableOpacity style={styles.kioskBtn} activeOpacity={0.85} onPress={() => setKiosk(true)}>
-          <Text style={styles.kioskBtnText}>🧾 Pokladna – QR kódy po jednom</Text>
-        </TouchableOpacity>
         <View style={styles.actions}>
           <TouchableOpacity style={styles.btnPrint} onPress={handlePrint}>
             <Text style={styles.btnPrintText}>📄 PDF</Text>
@@ -789,7 +786,6 @@ export default function OrderFormScreen({ route, navigation }) {
         </View>
       ) : null}
 
-      <QrKiosk visible={kiosk} items={kiosk ? buildQrItems(buildPrintOrder()) : []} onClose={() => setKiosk(false)} />
 
       {/* ── Modal: co přidat ──────────────────────────────────────────── */}
       <Modal visible={addModal} transparent animationType="slide">
@@ -1048,9 +1044,6 @@ const makeStyles = (C) => StyleSheet.create({
   extraRow: { marginBottom: 10 },
   extraDel: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: C.card },
   extraQty: { flexDirection: 'row', alignItems: 'center', marginTop: 4 },
-  extraAdd: { paddingVertical: 10, alignItems: 'center', borderRadius: 10, borderWidth: 1.5, borderStyle: 'dashed', borderColor: C.primary },
-  kioskBtn: { marginHorizontal: 12, marginTop: 8, padding: 14, borderRadius: 14, alignItems: 'center', backgroundColor: C.sel, borderWidth: 1, borderColor: C.primary },
-  kioskBtnText: { color: C.primary, fontWeight: '800', fontSize: 15 },
   snack: {
     position: 'absolute', left: 12, right: 12, bottom: 14, borderRadius: 14, padding: 14,
     backgroundColor: C.text, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
