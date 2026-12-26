@@ -1,95 +1,50 @@
-export const colors = {
-  primary: '#2563eb',
-  primaryDark: '#1d4ed8',
-  primaryLight: '#eff6ff',
-  success: '#16a34a',
-  danger: '#dc2626',
-  warning: '#d97706',
-  bg: '#f8fafc',
-  card: '#ffffff',
-  border: '#e2e8f0',
-  text: '#1e293b',
-  textMuted: '#64748b',
-  textLight: '#94a3b8',
-};
+/**
+ * theme.js – motivy shodné s AudioForge (Tmavý, Světlý, Mušle, Jantar, Neon, Retro)
+ * + HORNBACH (červený). Volba se ukládá do nastavení, výchozí je „Podle systému“.
+ */
+import React, { createContext, useContext, useEffect, useMemo, useState, useCallback } from 'react';
+import { useColorScheme, StyleSheet } from 'react-native';
+import { getSetting, setSetting } from './db';
 
-export const s = {
-  // layout
-  flex1: { flex: 1 },
-  row: { flexDirection: 'row' },
-  col: { flexDirection: 'column' },
-  center: { alignItems: 'center', justifyContent: 'center' },
-  centerH: { alignItems: 'center' },
-  centerV: { justifyContent: 'center' },
-  spaceBetween: { justifyContent: 'space-between' },
-  wrap: { flexWrap: 'wrap' },
+const pal = (key, label, dark, bg, side, surface, surface2, hover, border, text, muted, accent, accent2, ok, bad, sel, extra = {}) =>
+  ({ key, label, dark, bg, side, card: surface, soft: surface2, hover, border, text, muted, primary: accent, accent2, edge: accent2,
+     ok, bad, sel, dark, profi: "#F59E0B", warnBg: dark ? '#3A2A12' : '#FFF3E0', onPrimary: '#FFFFFF', ...extra });
 
-  // spacing
-  p4: { padding: 4 },
-  p8: { padding: 8 },
-  p12: { padding: 12 },
-  p16: { padding: 16 },
-  p20: { padding: 20 },
-  ph8: { paddingHorizontal: 8 },
-  ph12: { paddingHorizontal: 12 },
-  ph16: { paddingHorizontal: 16 },
-  pv4: { paddingVertical: 4 },
-  pv8: { paddingVertical: 8 },
-  pv12: { paddingVertical: 12 },
-  mb4: { marginBottom: 4 },
-  mb8: { marginBottom: 8 },
-  mb12: { marginBottom: 12 },
-  mb16: { marginBottom: 16 },
-  mt8: { marginTop: 8 },
-  mt12: { marginTop: 12 },
-  mt16: { marginTop: 16 },
-  mr8: { marginRight: 8 },
-  ml8: { marginLeft: 8 },
-  gap8: { gap: 8 },
-  gap12: { gap: 12 },
+export const PALETTES = [
+  pal('dark',   'Tmavý',   true,  '#0D1014', '#11151A', '#161B21', '#1C222A', '#232A33', '#262D36', '#E8EBF0', '#8A94A3', '#14B8A6', '#0EA5E9', '#22C55E', '#EF4444', '#123A3A'),
+  pal('light',  'Světlý',  false, '#F3F5F8', '#FFFFFF', '#FFFFFF', '#F0F3F6', '#E8EDF2', '#DDE3EA', '#141A22', '#5F6B7A', '#0D9488', '#0284C7', '#16A34A', '#DC2626', '#D5F0EC'),
+  pal('mussel', 'Mušle',   false, '#F4F2F8', '#ECE9F4', '#FFFFFF', '#F4F1F9', '#E8E3F2', '#DDD7E8', '#1C1E35', '#6A6782', '#3D4A8F', '#7B5AA6', '#17876A', '#C0334F', '#E1DDF3'),
+  pal('amber',  'Jantar',  true,  '#12100C', '#17140F', '#1F1B14', '#28231A', '#332C20', '#3A3224', '#F3EAD9', '#A89A80', '#F59E0B', '#EA580C', '#84CC16', '#EF4444', '#46320E'),
+  pal('neon',   'Neon',    true,  '#0E0A18', '#130D21', '#1A122C', '#221839', '#2D2049', '#33254F', '#F1EBFF', '#9D8FC0', '#EC4899', '#8B5CF6', '#22D3EE', '#F43F5E', '#471E49'),
+  pal('retro',  'Retro',   true,  '#1D1D2B', '#232334', '#29293D', '#323249', '#3B3B56', '#45455F', '#E6E6EF', '#9C9CB6', '#2EE62E', '#C9A63A', '#2EE62E', '#EF4444', '#1F4A2B', { onPrimary: '#0B1A0B' }),
+  pal('hornbach', 'HORNBACH', false, '#F6F4F1', '#FFFFFF', '#FFFFFF', '#F6F4F1', '#ECE7E1', '#DDD6CD', '#1F1B16', '#7A7066', '#F26B00', '#1565C0', '#2E7D32', '#B00020', '#FDEBDD', { profi: '#1565C0' }),
+];
 
-  // text
-  text: { color: colors.text, fontSize: 15 },
-  textSm: { color: colors.text, fontSize: 13 },
-  textMuted: { color: colors.textMuted, fontSize: 13 },
-  textBold: { fontWeight: '700' },
-  textSemibold: { fontWeight: '600' },
-  h1: { fontSize: 22, fontWeight: '700', color: colors.text },
-  h2: { fontSize: 18, fontWeight: '700', color: colors.text },
-  h3: { fontSize: 16, fontWeight: '600', color: colors.text },
+export const THEME_OPTIONS = [{ key: 'system', label: 'Podle systému' }, ...PALETTES.map(p => ({ key: p.key, label: p.label }))];
 
-  // common components
-  card: {
-    backgroundColor: colors.card,
-    borderRadius: 10,
-    padding: 14,
-    marginBottom: 10,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 8,
-    padding: 10,
-    fontSize: 15,
-    color: colors.text,
-    backgroundColor: colors.card,
-  },
-  btn: {
-    paddingVertical: 11,
-    paddingHorizontal: 16,
-    borderRadius: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  btnPrimary: { backgroundColor: colors.primary },
-  btnDanger: { backgroundColor: colors.danger },
-  btnGray: { backgroundColor: '#6b7280' },
-  btnSuccess: { backgroundColor: colors.success },
-  btnText: { color: '#fff', fontWeight: '600', fontSize: 15 },
-  btnTextSm: { color: '#fff', fontWeight: '600', fontSize: 13 },
-  label: { fontSize: 13, fontWeight: '600', color: colors.textMuted, marginBottom: 5 },
-  divider: { height: 1, backgroundColor: colors.border, marginVertical: 10 },
-  badge: { borderRadius: 12, paddingHorizontal: 8, paddingVertical: 3 },
-};
+const ThemeCtx = createContext({ C: PALETTES[1], mode: 'system', setMode: () => {} });
+
+export function ThemeProvider({ children }) {
+  const sys = useColorScheme();
+  const [mode, setModeState] = useState('system');
+
+  useEffect(() => { getSetting('theme_mode', 'system').then(v => setModeState(v || 'system')).catch(() => {}); }, []);
+  const setMode = useCallback(m => { setModeState(m); setSetting('theme_mode', m).catch(() => {}); }, []);
+
+  const C = useMemo(() => {
+    if (mode === 'system') return PALETTES[sys === 'dark' ? 0 : 1];
+    return PALETTES.find(p => p.key === mode) || PALETTES[1];
+  }, [mode, sys]);
+
+  const value = useMemo(() => ({ C, mode, setMode }), [C, mode, setMode]);
+  return <ThemeCtx.Provider value={value}>{children}</ThemeCtx.Provider>;
+}
+
+export const useTheme = () => useContext(ThemeCtx);
+
+/** const { C, styles } = useStyles(makeStyles) */
+export function useStyles(make) {
+  const { C } = useTheme();
+  const styles = useMemo(() => make(C), [C, make]);
+  return { C, styles };
+}

@@ -1,3 +1,4 @@
+import { parseExtras, serializeExtras } from './calc';
 import * as SQLite from 'expo-sqlite';
 import DEFAULT_DB from './defaultDatabase.json';
 
@@ -74,6 +75,7 @@ async function initDb(db) {
   try { await db.execAsync('ALTER TABLE order_rows ADD COLUMN amount TEXT DEFAULT ""'); } catch(e) {}
   try { await db.execAsync('ALTER TABLE order_rows ADD COLUMN note TEXT DEFAULT ""'); } catch(e) {}
   try { await db.execAsync('ALTER TABLE order_rows ADD COLUMN kind TEXT DEFAULT ""'); } catch(e) {}
+  try { await db.execAsync('ALTER TABLE order_rows ADD COLUMN extras TEXT DEFAULT ""'); } catch(e) {}
   for (const t of ['materials', 'abs_edges', 'products']) {
     try { await db.execAsync(`ALTER TABLE ${t} ADD COLUMN pos INTEGER`); } catch(e) {}
     try { await db.execAsync(`UPDATE ${t} SET pos = id WHERE pos IS NULL`); } catch(e) {}
@@ -163,7 +165,27 @@ export async function searchAll(search = '') {
 // ---- ORDERS ----
 export async function getOrders() {
   const db = await getDb();
-  return db.getAllAsync('SELECT * FROM orders ORDER BY created_at DESC');
+  return db.getAllAsync(`
+    SELECT o.*,
+      (SELECT COUNT(*) FROM order_rows r WHERE r.order_id = o.id) AS row_count,
+      (SELECT group_concat(DISTINCT COALESCE(NULLIF(r.kind, ''), o.sheet_type)) FROM order_rows r WHERE r.order_id = o.id) AS kinds,
+      (SELECT ROUND(SUM(r.dim_a * r.dim_b * r.quantity) / 1000000.0, 2) FROM order_rows r
+        WHERE r.order_id = o.id AND COALESCE(NULLIF(r.kind, ''), o.sheet_type) IN ('ldtd', 'osb')) AS m2
+    FROM orders o ORDER BY o.created_at DESC, o.id DESC`);
+}
+
+/** Zkopíruje průvodku (včetně řádků) pod novým číslem */
+export async function duplicateOrder(id) {
+  const db = await getDb();
+  const o = await getOrder(id);
+  if (!o) return null;
+  const number = await getNextOrderNumber();
+  const newId = await saveOrder({
+    order_number: number, customer: o.customer, is_profi: o.is_profi,
+    sheet_type: o.sheet_type, charge_cuts: 0, charge_gluing: 0, status: 'open',
+  });
+  await saveOrderRows(newId, o.rows);
+  return newId;
 }
 
 export async function getOrder(id) {
@@ -208,13 +230,15 @@ export async function saveOrder(order) {
   return result.lastInsertRowId;
 }
 
+export { parseExtras, serializeExtras };
+
 export async function saveOrderRows(orderId, rows) {
   const db = await getDb();
   await db.runAsync('DELETE FROM order_rows WHERE order_id = ?', orderId);
   for (let i = 0; i < rows.length; i++) {
     const r = rows[i];
     await db.runAsync(
-      'INSERT INTO order_rows (order_id, row_index, mat_name, mat_code, edge_name, edge_code, quantity, dim_a, dim_b, edge_sides, amount, note, kind) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      'INSERT INTO order_rows (order_id, row_index, mat_name, mat_code, edge_name, edge_code, quantity, dim_a, dim_b, edge_sides, amount, note, kind, extras) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       orderId,
       i,
       r.mat_name || '',
@@ -227,7 +251,8 @@ export async function saveOrderRows(orderId, rows) {
       r.edge_sides || '',
       r.amount || '',
       r.note || '',
-      r.kind || ''
+      r.kind || '',
+      serializeExtras(r.extras)
     );
   }
 }
@@ -325,12 +350,12 @@ export async function importAll(data) {
     const rows = data.orderRows || data.order_items || [];
     for (const r of rows) {
       await db.runAsync(
-        'INSERT INTO order_rows (id, order_id, row_index, mat_name, mat_code, edge_name, edge_code, quantity, dim_a, dim_b, edge_sides, amount, note, kind) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO order_rows (id, order_id, row_index, mat_name, mat_code, edge_name, edge_code, quantity, dim_a, dim_b, edge_sides, amount, note, kind, extras) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
         r.id, r.order_id, r.row_index || 0,
         r.mat_name || r.name || '', r.mat_code || r.code || '',
         r.edge_name || '', r.edge_code || '',
         r.quantity || 1, r.dim_a || 0, r.dim_b || 0, r.edge_sides || '',
-        r.amount || '', r.note || '', r.kind || ''
+        r.amount || '', r.note || '', r.kind || '', serializeExtras(r.extras)
       );
     }
   }

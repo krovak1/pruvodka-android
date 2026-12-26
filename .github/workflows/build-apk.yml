@@ -3,6 +3,7 @@ name: Build APK a Release
 on:
   push:
     tags: ['v*']
+    branches: [devel]          # devel jen sestaví APK (artefakt), release se netvoří
   workflow_dispatch:
     inputs:
       version:
@@ -28,6 +29,9 @@ jobs:
           distribution: temurin
           java-version: 17
 
+      - name: Testy výpočtů a QR
+        run: node --experimental-default-type=module --test tests/calc.test.js
+
       - name: Instalace závislostí
         run: npm install --no-audit --no-fund
 
@@ -40,7 +44,7 @@ jobs:
 
       - name: Přejmenovat APK
         run: |
-          VER="${{ github.ref_type == 'tag' && github.ref_name || inputs.version }}"
+          VER="${{ github.ref_type == 'tag' && github.ref_name || inputs.version || 'devel' }}"
           cp android/app/build/outputs/apk/release/app-release.apk "Pruvodka-zbozi-${VER}.apk"
 
       - uses: actions/upload-artifact@v4
@@ -49,8 +53,20 @@ jobs:
           path: Pruvodka-zbozi-*.apk
 
       - name: Vytvořit GitHub Release
+        if: github.ref_type == 'tag' || inputs.version != ''
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.ref_type == 'tag' && github.ref_name || inputs.version }}
           files: Pruvodka-zbozi-*.apk
           generate_release_notes: true
+
+      - name: Předvydání z větve devel (pro zkoušení)
+        if: github.ref_type == 'branch' && github.ref_name == 'devel' && inputs.version == ''
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: devel-${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          name: devel ${{ github.run_number }} (zkušební sestavení)
+          prerelease: true
+          files: Pruvodka-zbozi-*.apk
+          body: Zkušební sestavení z větve devel – není určeno pro ostré nasazení.

@@ -11,18 +11,11 @@ import * as Sharing from 'expo-sharing';
 import { useFocusEffect } from '@react-navigation/native';
 import { importAll, exportAll, getDbStats } from '../db';
 import SourceEditor from './SourceEditor';
+import { useStyles } from '../theme';
 
-const C = {
-  primary: '#E3000B',
-  bg:      '#F5F5F5',
-  card:    '#FFFFFF',
-  text:    '#1A1A1A',
-  muted:   '#777',
-  green:   '#2E7D32',
-  blue:    '#1565C0',
-};
 
 function StatBox({ icon, label, value, color }) {
+  const { C, styles } = useStyles(makeStyles);
   return (
     <View style={[styles.statBox, { borderTopColor: color }]}>
       <Text style={styles.statIcon}>{icon}</Text>
@@ -33,6 +26,7 @@ function StatBox({ icon, label, value, color }) {
 }
 
 function BackupPanel() {
+  const { C, styles } = useStyles(makeStyles);
   const [stats, setStats] = useState({ materials: 0, absEdges: 0, products: 0, orders: 0 });
   const [loading, setLoading] = useState(false);
   const [importing, setImporting] = useState(false);
@@ -188,7 +182,7 @@ function BackupPanel() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (C) => StyleSheet.create({
   container: { flex: 1, backgroundColor: C.bg },
 
   section: {
@@ -210,10 +204,10 @@ const styles = StyleSheet.create({
   },
   statBox: {
     flex: 1, minWidth: '44%',
-    backgroundColor: '#FAFAFA', borderRadius: 10,
+    backgroundColor: C.soft, borderRadius: 10,
     padding: 14, alignItems: 'center',
     borderTopWidth: 3,
-    borderWidth: 1, borderColor: '#EEE',
+    borderWidth: 1, borderColor: C.border,
   },
   statIcon: { fontSize: 24, marginBottom: 4 },
   statVal: { fontSize: 28, fontWeight: '800' },
@@ -221,9 +215,9 @@ const styles = StyleSheet.create({
 
   warning: {
     marginTop: 12,
-    backgroundColor: '#FFF3E0',
+    backgroundColor: C.warnBg,
     borderRadius: 8, padding: 12,
-    borderLeftWidth: 4, borderLeftColor: '#FF6F00',
+    borderLeftWidth: 4, borderLeftColor: C.profi,
   },
   warningText: { fontSize: 13, color: '#E65100', lineHeight: 18 },
 
@@ -242,6 +236,7 @@ const styles = StyleSheet.create({
 
 
 export default function DataScreen() {
+  const { C, styles } = useStyles(makeStyles);
   const [mode, setMode] = useState('editor');
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
@@ -251,7 +246,7 @@ export default function DataScreen() {
             key={k}
             onPress={() => setMode(k)}
             style={{ flex: 1, padding: 10, borderRadius: 8, alignItems: 'center',
-              backgroundColor: mode === k ? C.text : '#E0E0E0' }}
+              backgroundColor: mode === k ? C.text : C.hover }}
           >
             <Text style={{ fontWeight: '700', color: mode === k ? '#fff' : C.text }}>{l}</Text>
           </TouchableOpacity>

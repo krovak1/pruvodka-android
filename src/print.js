@@ -5,14 +5,8 @@
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import { getSetting } from './db';
+import { SHEET_LABELS, kindOf as kindOfRow, fmtAmount, edgeBm, rowM2, extrasOf, buildQrItems } from './calc';
 import { toQR } from 'toqr';
-
-const SHEET_LABELS = {
-  ldtd:  'LDTD s ABS hranou',
-  osb:   'OSB / DTD / HDF',
-  desky: 'Pracovní desky & parapety',
-  kusy:  'Celé kusy',
-};
 
 const RED = '#E3000B';
 
@@ -45,29 +39,11 @@ export function buildOrderHtml(order, company) {
   const dateStr = now.toLocaleDateString('cs-CZ');
   const timeStr = now.toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' });
 
-  const kindOf = r => r.kind || order.sheet_type || 'ldtd';
+  const kindOf = r => kindOfRow(r, order);
   const rows = (order.rows || []).filter(r => r.mat_name || r.mat_code);
   const kinds = ['ldtd', 'osb', 'desky', 'kusy'].filter(k => rows.some(r => kindOf(r) === k));
   const title = kinds.length > 1 ? 'Kombinovaná průvodka' : (SHEET_LABELS[kinds[0] || order.sheet_type] || '');
   const anyLDTD = kinds.includes('ldtd');
-
-  /* množství u desek: číslo → metry, jinak text tak jak je */
-  const fmtAmount = (v) => {
-    const t = String(v || '').trim().replace(',', '.');
-    if (!t) return '';
-    return /^[0-9]*\.?[0-9]+$/.test(t) ? `${+t} bm` : t;
-  };
-
-  const edgeBm = (r) => {
-    const ks = r.quantity || 0, a = r.dim_a || 0, b = r.dim_b || 0, s = r.edge_sides || '';
-    let bm = 0;
-    if (s.includes('A')) bm += a * ks;
-    if (s.includes('B')) bm += b * ks;
-    if (s.includes('C')) bm += a * ks;
-    if (s.includes('D')) bm += b * ks;
-    return bm / 1000;
-  };
-  const rowM2 = r => (r.dim_a && r.dim_b) ? (r.dim_a * r.dim_b * (r.quantity || 0)) / 1_000_000 : 0;
 
   const edgeDiagram = (sides) => `
     <div style="position:relative;width:34px;height:22px;display:inline-block;vertical-align:middle;margin-right:4px">
@@ -77,6 +53,14 @@ export function buildOrderHtml(order, company) {
       <div style="position:absolute;top:3px;bottom:3px;right:0;width:3px;background:${sides.includes('B')?RED:'#ddd'}"></div>
       <div style="position:absolute;top:3px;bottom:3px;left:3px;right:3px;background:#eee"></div>
     </div>`;
+
+  /* Kusové položky u LDTD/OSB řádku (frézování, panty, šikmý řez…) */
+  const exOf = extrasOf;
+  const extrasRow = (r, cols, bg) => {
+    const ex = exOf(r);
+    if (!ex.length) return '';
+    return `<tr style="background:${bg}"><td></td><td colspan="${cols - 1}" style="padding-top:0;font-size:13px;color:#333">➕ ${ex.map(e => `<b>${e.qty || 1} ks</b> ${e.name || e.code}${e.code ? ` <span style="color:#888">(${e.code})</span>` : ''}`).join(' &nbsp;·&nbsp; ')}</td></tr>`;
+  };
 
   const matCell = r => `<td><div style="font-weight:600">${r.mat_name || ''}</div>${r.mat_code ? `<div style="font-size:12px;color:#888">Kód: ${r.mat_code}</div>` : ''}</td>`;
   const bgOf = idx => idx % 2 === 0 ? '#fff' : '#fafafa';
@@ -113,7 +97,7 @@ export function buildOrderHtml(order, company) {
           <td style="text-align:center">${rm2 > 0 ? rm2.toFixed(3) : ''}</td>
           ${edge ? `<td><div style="font-weight:500;font-size:14px">${r.edge_name || ''}</div>${r.edge_code ? `<div style="font-size:11px;color:#888">Kód: ${r.edge_code}</div>` : ''}</td>
           <td style="text-align:center">${edgeDiagram(sides)}<div style="font-size:12px;color:#555">${sides.split('').join(' ')}</div></td>
-          <td style="text-align:center">${rbm > 0 ? rbm.toFixed(3) : ''}</td>` : ''}</tr>`;
+          <td style="text-align:center">${rbm > 0 ? rbm.toFixed(3) : ''}</td>` : ''}</tr>${extrasRow(r, edge ? 8 : 5, bgOf(i))}`;
       }).join('');
       foot = `<tr style="background:#f0f0f0;font-weight:bold;border-top:2px solid ${RED}">
         <td style="text-align:center">${ks}</td><td>CELKEM</td><td></td><td></td>
@@ -125,45 +109,7 @@ export function buildOrderHtml(order, company) {
   }).join('');
 
   /* ── QR kódy pro pokladnu ── */
-  const qrMap = new Map();
-  const add = (key, init, fn) => {
-    const cur = qrMap.get(key) || init;
-    fn(cur);
-    qrMap.set(key, cur);
-  };
-  rows.forEach(r => {
-    const kind = kindOf(r);
-    const ks = r.quantity || 1;
-    if (r.mat_code) {
-      if (kind === 'kusy') {
-        add(r.mat_code, { code: r.mat_code, label: r.mat_name || r.mat_code, _type: 'kusy', _ks: 0 }, c => { c._ks += ks; });
-      } else if (kind === 'desky') {
-        const len = fmtAmount(r.amount);
-        if (len) {
-          // Stejný výrobek + stejná délka = jeden QR (součet kusů); jiná délka = vlastní QR
-          add(`${r.mat_code}|${len}`, { code: r.mat_code, label: r.mat_name || r.mat_code, _type: 'desky', _len: len, _ks: 0 }, c => { c._ks += ks; });
-        } else {
-          // Bez délky (služby, lišty na kusy) = počet kusů
-          add(`${r.mat_code}|ks`, { code: r.mat_code, label: r.mat_name || r.mat_code, _type: 'kusy', _ks: 0 }, c => { c._ks += ks; });
-        }
-      } else {
-        add(r.mat_code, { code: r.mat_code, label: r.mat_name || r.mat_code, _type: 'ldtd', _m2: 0 }, c => { c._m2 += rowM2(r); });
-      }
-    }
-    if (kind === 'ldtd' && r.edge_code) {
-      add(r.edge_code, { code: r.edge_code, label: r.edge_name || r.edge_code, _type: 'hrana', _bm: 0 }, c => { c._bm += edgeBm(r); });
-    }
-  });
-
-  const qrItems = [];
-  for (const item of qrMap.values()) {
-    let amount;
-    if (item._type === 'kusy') amount = `${item._ks} ks`;
-    else if (item._type === 'desky') amount = `${item._ks} × ${item._len}`;
-    else if (item._type === 'hrana') amount = item._bm > 0 ? `${item._bm.toFixed(3)} bm` : '—';
-    else amount = item._m2 > 0 ? `1 × ${+item._m2.toFixed(3)} m²` : '—';
-    qrItems.push({ code: item.code, label: item.label, amount, _type: item._type });
-  }
+  const qrItems = buildQrItems(order);
 
   /* QR boxy — 2 vedle sebe, identicky jako PC verze */
   const qrBoxes = qrItems.map(item => {
@@ -218,7 +164,7 @@ export function buildOrderHtml(order, company) {
 </head>
 <body>
 
-<h1>PRUVODKA ZBOZI</h1>
+<h1>PRŮVODKA ZBOŽÍ</h1>
 <h2>${title}</h2>
 <hr class="divider">
 

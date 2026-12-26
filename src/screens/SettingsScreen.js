@@ -8,15 +8,8 @@ import {
 } from 'react-native';
 import { getSetting, setSetting } from '../db';
 import { discoverPrinters } from '../discover';
+import { useStyles, useTheme, THEME_OPTIONS, PALETTES } from '../theme';
 
-const C = {
-  primary: '#E3000B',
-  bg:      '#F5F5F5',
-  card:    '#FFFFFF',
-  border:  '#D0D0D0',
-  text:    '#1A1A1A',
-  muted:   '#777',
-};
 
 const METHODS = [
   { key: 'raw',  label: '🖨️ RAW TCP (port 9100)' },
@@ -24,6 +17,7 @@ const METHODS = [
 ];
 
 function Field({ label, value, onChangeText, placeholder, keyboardType }) {
+  const { C, styles } = useStyles(makeStyles);
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{label}</Text>
@@ -40,6 +34,8 @@ function Field({ label, value, onChangeText, placeholder, keyboardType }) {
 }
 
 export default function SettingsScreen() {
+  const { C, styles } = useStyles(makeStyles);
+  const { mode: themeMode, setMode: setThemeMode } = useTheme();
   const [company, setCompany] = useState('');
   const [printerIp, setPrinterIp] = useState('');
   const [printerPort, setPrinterPort] = useState('9100');
@@ -115,6 +111,28 @@ export default function SettingsScreen() {
     <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 40 }}>
 
       {/* Firma */}
+      {/* ── Vzhled ── */}
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>🎨 Vzhled</Text>
+        <View style={styles.themeGrid}>
+          {THEME_OPTIONS.map(o => {
+            const p = PALETTES.find(x => x.key === o.key);
+            const active = themeMode === o.key;
+            return (
+              <TouchableOpacity key={o.key} onPress={() => setThemeMode(o.key)} activeOpacity={0.8}
+                style={[styles.themeChip, active && { borderColor: C.primary, backgroundColor: C.sel }]}>
+                <View style={styles.themeDots}>
+                  {(p ? [p.bg, p.primary, p.accent2] : [C.bg, C.primary, C.accent2]).map((c, i) => (
+                    <View key={i} style={[styles.themeDot, { backgroundColor: c }]} />
+                  ))}
+                </View>
+                <Text style={[styles.themeChipText, active && { color: C.primary, fontWeight: '700' }]}>{o.label}</Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+      </View>
+
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>🏢 Firma</Text>
         <Field
@@ -226,7 +244,7 @@ export default function SettingsScreen() {
 
       {/* Uložit */}
       <TouchableOpacity
-        style={[styles.saveBtn, saved && { backgroundColor: '#2E7D32' }]}
+        style={[styles.saveBtn, saved && { backgroundColor: C.ok }]}
         onPress={handleSave}
       >
         <Text style={styles.saveBtnText}>
@@ -238,7 +256,7 @@ export default function SettingsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (C) => StyleSheet.create({
   container: { flex: 1, backgroundColor: C.bg },
 
   section: {
@@ -260,24 +278,31 @@ const styles = StyleSheet.create({
     paddingVertical: 6, paddingHorizontal: 2,
   },
 
+  themeGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  themeChip: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 9, paddingHorizontal: 12,
+    borderRadius: 20, borderWidth: 1.5, borderColor: C.border, backgroundColor: C.soft },
+  themeDots: { flexDirection: 'row' },
+  themeDot: { width: 14, height: 14, borderRadius: 7, marginRight: -4, borderWidth: 1, borderColor: C.border },
+  themeChipText: { fontSize: 13, color: C.text },
+
   methodRow: { flexDirection: 'row', gap: 10, marginTop: 4 },
   methodBtn: {
     flex: 1, padding: 12,
-    borderRadius: 10, backgroundColor: '#F5F5F5',
+    borderRadius: 10, backgroundColor: C.soft,
     borderWidth: 1.5, borderColor: C.border,
     alignItems: 'center',
   },
-  methodBtnActive: { borderColor: C.primary, backgroundColor: '#FFF0F0' },
+  methodBtnActive: { borderColor: C.primary, backgroundColor: C.sel },
   methodText: { fontSize: 13, color: C.muted, fontWeight: '500', textAlign: 'center' },
   methodTextActive: { color: C.primary, fontWeight: '700' },
 
-  scanBtn: { backgroundColor: '#1565C0', borderRadius: 10, padding: 14, alignItems: 'center', marginBottom: 12 },
+  scanBtn: { backgroundColor: C.accent2, borderRadius: 10, padding: 14, alignItems: 'center', marginBottom: 12 },
   scanBtnText: { color: '#fff', fontWeight: '700', fontSize: 15 },
-  barBg: { height: 6, backgroundColor: '#E0E0E0', borderRadius: 3, overflow: 'hidden' },
-  barFill: { height: 6, backgroundColor: '#1565C0' },
+  barBg: { height: 6, backgroundColor: C.hover, borderRadius: 3, overflow: 'hidden' },
+  barFill: { height: 6, backgroundColor: C.accent2 },
   scanText: { fontSize: 12, color: C.muted, marginTop: 6, marginBottom: 6 },
-  found: { padding: 12, borderRadius: 10, borderWidth: 1.5, borderColor: C.border, backgroundColor: '#F9F9F9', marginBottom: 8 },
-  foundActive: { borderColor: '#2E7D32', backgroundColor: '#E8F5E9' },
+  found: { padding: 12, borderRadius: 10, borderWidth: 1.5, borderColor: C.border, backgroundColor: C.soft, marginBottom: 8 },
+  foundActive: { borderColor: C.ok, backgroundColor: C.sel },
   foundName: { fontSize: 14, fontWeight: '700', color: C.text },
   foundNote: { fontSize: 12, color: C.muted, marginTop: 2 },
 

@@ -12,8 +12,8 @@ import {
   listSource, addSourceItem, updateSourceItem, deleteSourceItem,
   moveSourceItem, sortSourceAZ, resetToDefaults,
 } from '../db';
+import { useStyles } from '../theme';
 
-const C = { primary: '#E3000B', bg: '#F5F5F5', card: '#FFF', border: '#D0D0D0', text: '#1A1A1A', muted: '#777' };
 
 const TABS = [
   { key: 'materials', label: '📦 Materiály', add: 'materiál', unit: 'm²',
@@ -21,10 +21,11 @@ const TABS = [
   { key: 'abs_edges', label: '📏 ABS hrany', add: 'hranu', unit: 'bm',
     info: 'ABS hrany – prodávají se na běžné metry (bm)' },
   { key: 'products',  label: '🛒 Ostatní', add: 'produkt', unit: 'bm',
-    info: 'Vše ostatní – pracovní desky, parapety, zástěny, lišty, řezy – prodává se na bm (běžné metry)' },
+    info: 'Vše ostatní – pracovní desky, parapety, zástěny, lišty, řezy a služby (frézování rohového spoje, vykroužení pantů, šikmý řez…) – prodává se na bm; služby se na průvodku přidávají jako kusové položky' },
 ];
 
 export default function SourceEditor() {
+  const { C, styles } = useStyles(makeStyles);
   const [table, setTable] = useState('materials');
   const [search, setSearch] = useState('');
   const [items, setItems] = useState([]);
@@ -151,7 +152,7 @@ export default function SourceEditor() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (C) => StyleSheet.create({
   tabs: { flexDirection: 'row', margin: 10, marginBottom: 4, gap: 6 },
   tab: { flex: 1, paddingVertical: 10, borderRadius: 8, backgroundColor: C.card, alignItems: 'center', borderWidth: 1, borderColor: C.border },
   tabActive: { backgroundColor: C.primary, borderColor: C.primary },
@@ -175,6 +176,6 @@ const styles = StyleSheet.create({
   label: { fontSize: 11, color: C.muted, marginTop: 8 },
   input: { borderBottomWidth: 1, borderColor: C.border, fontSize: 15, paddingVertical: 6, color: C.text },
   modalBtns: { flexDirection: 'row', gap: 10, marginTop: 18 },
-  btnCancel: { flex: 1, backgroundColor: '#EEE', borderRadius: 10, padding: 13, alignItems: 'center' },
+  btnCancel: { flex: 1, backgroundColor: C.soft, borderRadius: 10, padding: 13, alignItems: 'center' },
   btnOk: { flex: 2, backgroundColor: C.primary, borderRadius: 10, padding: 13, alignItems: 'center' },
 });

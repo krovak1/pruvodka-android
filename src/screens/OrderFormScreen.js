@@ -21,20 +21,11 @@ import {
 } from '../db';
 import { printToPdf } from '../print';
 import { printToDefaultPrinter } from '../netprint';
+import { useStyles } from '../theme';
+import QrKiosk from '../components/QrKiosk';
+import { buildQrItems, parseExtras } from '../calc';
 
 // ─── Barvy ───────────────────────────────────────────────────────────────────
-const C = {
-  primary:   '#E3000B',   // HORNBACH červená
-  bg:        '#F5F5F5',
-  card:      '#FFFFFF',
-  border:    '#D0D0D0',
-  text:      '#1A1A1A',
-  muted:     '#777',
-  edge:      '#1565C0',   // modrá pro ABS hranu
-  badge:     '#E8F5E9',
-  badgeText: '#2E7D32',
-  profi:     '#FF6F00',
-};
 
 // ─── Typy listů ──────────────────────────────────────────────────────────────
 const SHEET_TYPES = [
@@ -60,6 +51,7 @@ function emptyRow(kind = 'ldtd') {
     dim_a:     '',
     dim_b:     '',
     edge_sides: '',  // "ABCD" kombinace znaků
+    extras:    [],   // kusové položky (frézování, panty, šikmý řez…)
     amount:    '',   // desky: délka v metrech / ks (text jako v PC)
     note:      '',   // desky: poznámka
   };
@@ -67,7 +59,8 @@ function emptyRow(kind = 'ldtd') {
 
 // ─── Mini diagram stran (obdélník: C nahoře, A dole, B vpravo, D vlevo) ───────
 function EdgeDiagram({ sides = '' }) {
-  const col = ch => (sides.includes(ch) ? C.primary : '#D5D5D5');
+  const { C, styles } = useStyles(makeStyles);
+  const col = ch => (sides.includes(ch) ? C.primary : C.hover);
   const T = 5; // tloušťka hrany
   return (
     <View style={{ width: 84, height: 62, alignItems: 'center', justifyContent: 'center' }}>
@@ -75,7 +68,7 @@ function EdgeDiagram({ sides = '' }) {
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
         <Text style={styles.diagLetter}>D</Text>
         <View style={{
-          width: 56, height: 34, backgroundColor: '#F2F2F2', marginHorizontal: 3,
+          width: 56, height: 34, backgroundColor: C.soft, marginHorizontal: 3,
           borderTopWidth: T, borderTopColor: col('C'),
           borderBottomWidth: T, borderBottomColor: col('A'),
           borderLeftWidth: T, borderLeftColor: col('D'),
@@ -90,6 +83,7 @@ function EdgeDiagram({ sides = '' }) {
 
 // ─── Tlačítka ABCD ───────────────────────────────────────────────────────────
 function EdgeSideButtons({ value = '', onChange }) {
+  const { C, styles } = useStyles(makeStyles);
   const toggle = s => {
     const next = value.includes(s)
       ? value.replace(s, '')
@@ -114,6 +108,7 @@ function EdgeSideButtons({ value = '', onChange }) {
 
 // ─── Autocomplete Input ───────────────────────────────────────────────────────
 function AutoInput({ value, placeholder, onChangeText, onSelect, fetchFn, style }) {
+  const { C, styles } = useStyles(makeStyles);
   const [results, setResults] = useState([]);
   const [open, setOpen] = useState(false);
   const timer = useRef(null);
@@ -179,32 +174,69 @@ function AutoInput({ value, placeholder, onChangeText, onSelect, fetchFn, style 
 }
 
 // ─── +/- tlačítka pro počet kusů ─────────────────────────────────────────────
-function QtyInput({ value, onChange }) {
+function QtyInput({ value, onChange, compact }) {
+  const { C, styles } = useStyles(makeStyles);
   const qty = parseInt(value) || 1;
   const dec = () => onChange(String(Math.max(1, qty - 1)));
   const inc = () => onChange(String(qty + 1));
   return (
-    <View style={styles.qtyRow}>
-      <TouchableOpacity style={styles.qtyBtn} onPress={dec} activeOpacity={0.7}>
-        <Text style={styles.qtyBtnText}>−</Text>
+    <View style={[styles.qtyRow, compact && styles.qtyRowSm]}>
+      <TouchableOpacity style={[styles.qtyBtn, compact && styles.qtyBtnSm]} onPress={dec} activeOpacity={0.7}>
+        <Text style={[styles.qtyBtnText, compact && { fontSize: 22, lineHeight: 26 }]}>−</Text>
       </TouchableOpacity>
       <TextInput
-        style={styles.qtyInput}
+        style={[styles.qtyInput, compact && styles.qtyInputSm]}
         value={String(qty)}
         onChangeText={v => onChange(v.replace(/[^0-9]/g, '') || '1')}
         keyboardType="numeric"
         textAlign="center"
         selectTextOnFocus
       />
-      <TouchableOpacity style={styles.qtyBtn} onPress={inc} activeOpacity={0.7}>
-        <Text style={styles.qtyBtnText}>+</Text>
+      <TouchableOpacity style={[styles.qtyBtn, compact && styles.qtyBtnSm]} onPress={inc} activeOpacity={0.7}>
+        <Text style={[styles.qtyBtnText, compact && { fontSize: 22, lineHeight: 26 }]}>+</Text>
+      </TouchableOpacity>
+    </View>
+  );
+}
+
+// ─── Kusové položky u LDTD / OSB (frézování rohového spoje, panty, šikmý řez…) ─
+function ExtrasEditor({ value = [], onChange }) {
+  const { C, styles } = useStyles(makeStyles);
+  const list = value || [];
+  const upd = (k, patch) => onChange(list.map(e => e._k === k ? { ...e, ...patch } : e));
+  const del = k => onChange(list.filter(e => e._k !== k));
+  const add = () => onChange([...list, { _k: Math.random().toString(36).slice(2), name: '', code: '', qty: '1' }]);
+  return (
+    <View style={styles.extrasBox}>
+      <Text style={styles.extrasTitle}>➕ Kusové položky <Text style={{ color: C.muted, fontWeight: '400' }}>(frézování, panty, šikmý řez…)</Text></Text>
+      {list.map(e => (
+        <View key={e._k} style={styles.extraRow}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <AutoInput
+              value={e.name}
+              placeholder="Služba / kusová položka…"
+              fetchFn={searchProducts}
+              onChangeText={v => upd(e._k, { name: v, code: '' })}
+              onSelect={item => upd(e._k, { name: item.name, code: item.code })}
+            />
+            <TouchableOpacity onPress={() => del(e._k)} style={styles.extraDel}><Text style={{ color: C.bad, fontSize: 16 }}>✕</Text></TouchableOpacity>
+          </View>
+          <View style={styles.extraQty}>
+            {e.code ? <Text style={[styles.codeLabel, { flex: 1 }]}>Kód: {e.code}</Text> : <Text style={[styles.codeLabel, { flex: 1 }]}>bez kódu = bez QR</Text>}
+            <QtyInput compact value={e.qty} onChange={v => upd(e._k, { qty: v })} />
+          </View>
+        </View>
+      ))}
+      <TouchableOpacity onPress={add} style={styles.extraAdd} activeOpacity={0.8}>
+        <Text style={{ color: C.primary, fontWeight: '700' }}>＋ Přidat kusovou položku</Text>
       </TouchableOpacity>
     </View>
   );
 }
 
 // ─── Jeden řádek ─────────────────────────────────────────────────────────────
-function OrderRow({ row, onChange, onDelete, sheetType: defaultType, index }) {
+function OrderRow({ row, onChange, onDelete, onDuplicate, sheetType: defaultType, index }) {
+  const { C, styles } = useStyles(makeStyles);
   const sheetType = row.kind || defaultType;
   const hasEdge = sheetHasEdge(sheetType);
   const hasDims = sheetHasDims(sheetType);
@@ -253,6 +285,9 @@ function OrderRow({ row, onChange, onDelete, sheetType: defaultType, index }) {
       <View style={styles.rowHeader}>
         <View style={styles.rowNum}><Text style={styles.rowNumText}>{index + 1}</Text></View>
         <Text style={styles.rowKind}>{(SHEET_TYPES.find(t => t.key === sheetType) || {}).label}</Text>
+        <TouchableOpacity onPress={onDuplicate} style={styles.rowDelete}>
+          <Text style={[styles.rowDeleteText, { color: C.muted }]}>⧉</Text>
+        </TouchableOpacity>
         <TouchableOpacity onPress={onDelete} style={styles.rowDelete}>
           <Text style={styles.rowDeleteText}>✕</Text>
         </TouchableOpacity>
@@ -363,6 +398,10 @@ function OrderRow({ row, onChange, onDelete, sheetType: defaultType, index }) {
         </View>
       )}
 
+      {(sheetType === 'ldtd' || sheetType === 'osb') && (
+        <ExtrasEditor value={row.extras} onChange={v => set('extras', v)} />
+      )}
+
       {/* M² + metry hrany */}
       {hasDims && (
         <View style={styles.calcRow}>
@@ -376,6 +415,7 @@ function OrderRow({ row, onChange, onDelete, sheetType: defaultType, index }) {
 
 // ─── Hlavní komponenta ────────────────────────────────────────────────────────
 export default function OrderFormScreen({ route, navigation }) {
+  const { C, styles } = useStyles(makeStyles);
   const orderId = route?.params?.orderId || null;
 
   const [loading, setLoading] = useState(true);
@@ -390,6 +430,9 @@ export default function OrderFormScreen({ route, navigation }) {
   const [rows, setRows] = useState([]);
   const [printing, setPrinting] = useState(false);
   const [addModal, setAddModal] = useState(false);
+  const [kiosk, setKiosk] = useState(false);
+  const [undoRow, setUndoRow] = useState(null);   // { row, idx }
+  const undoTimer = React.useRef(null);
 
   const [typeModal, setTypeModal] = useState(false);
 
@@ -415,6 +458,7 @@ export default function OrderFormScreen({ route, navigation }) {
               quantity: String(r.quantity || 1),
               dim_a:    String(r.dim_a || ''),
               dim_b:    String(r.dim_b || ''),
+              extras:   parseExtras(r.extras).map(e => ({ ...e, qty: String(e.qty || 1), _k: Math.random().toString(36).slice(2) })),
             })));
           }
         }
@@ -454,6 +498,7 @@ export default function OrderFormScreen({ route, navigation }) {
     if (r.edge_sides.includes('D')) m += b * q;
     return s + m / 1000;
   }, 0);
+  const totalExtras = rows.reduce((s, r) => s + (r.extras || []).reduce((t, e) => t + ((e.name || e.code) ? (parseInt(e.qty) || 1) : 0), 0), 0);
   const hasKind = k => rows.some(r => kindOf(r) === k);
   const effectiveType = () => {
     const ks = [...new Set(rows.filter(r => r.mat_name || r.mat_code).map(kindOf))];
@@ -552,7 +597,37 @@ export default function OrderFormScreen({ route, navigation }) {
   }, []);
 
   const deleteRow = useCallback((key) => {
-    setRows(prev => prev.filter(r => r._key !== key));
+    setRows(prev => {
+      const idx = prev.findIndex(r => r._key === key);
+      if (idx < 0) return prev;
+      clearTimeout(undoTimer.current);
+      setUndoRow({ row: prev[idx], idx });
+      undoTimer.current = setTimeout(() => setUndoRow(null), 7000);
+      return prev.filter(r => r._key !== key);
+    });
+  }, []);
+
+  const restoreRow = () => {
+    if (!undoRow) return;
+    clearTimeout(undoTimer.current);
+    const { row, idx } = undoRow;
+    setRows(prev => { const n = [...prev]; n.splice(Math.min(idx, n.length), 0, row); return n; });
+    setUndoRow(null);
+  };
+
+  const duplicateRow = useCallback((key) => {
+    setRows(prev => {
+      const idx = prev.findIndex(r => r._key === key);
+      if (idx < 0) return prev;
+      const src = prev[idx];
+      const copy = {
+        ...src,
+        id: undefined,
+        _key: Math.random().toString(36).slice(2),
+        extras: (src.extras || []).map(e => ({ ...e, _k: Math.random().toString(36).slice(2) })),
+      };
+      const n = [...prev]; n.splice(idx + 1, 0, copy); return n;
+    });
   }, []);
 
   if (loading) {
@@ -618,6 +693,7 @@ export default function OrderFormScreen({ route, navigation }) {
             sheetType={sheetType}
             onChange={newRow => updateRow(row._key, newRow)}
             onDelete={() => deleteRow(row._key)}
+            onDuplicate={() => duplicateRow(row._key)}
           />
         ))}
 
@@ -646,6 +722,12 @@ export default function OrderFormScreen({ route, navigation }) {
               <Text style={styles.summaryVal}>{totalM2.toFixed(3)} m²</Text>
             </View>
           )}
+          {totalExtras > 0 && (
+            <View style={styles.summaryRow}>
+              <Text style={styles.summaryLabel}>Kusové položky:</Text>
+              <Text style={styles.summaryVal}>{totalExtras} ks</Text>
+            </View>
+          )}
           {totalEdge > 0 && (
             <View style={styles.summaryRow}>
               <Text style={styles.summaryLabel}>Hrany celkem:</Text>
@@ -661,12 +743,15 @@ export default function OrderFormScreen({ route, navigation }) {
         </View>
 
         {/* ── Tlačítka ──────────────────────────────────────────────────── */}
+        <TouchableOpacity style={styles.kioskBtn} activeOpacity={0.85} onPress={() => setKiosk(true)}>
+          <Text style={styles.kioskBtnText}>🧾 Pokladna – QR kódy po jednom</Text>
+        </TouchableOpacity>
         <View style={styles.actions}>
           <TouchableOpacity style={styles.btnPrint} onPress={handlePrint}>
             <Text style={styles.btnPrintText}>📄 PDF</Text>
           </TouchableOpacity>
           <TouchableOpacity
-            style={[styles.btnPrint, { backgroundColor: '#1565C0' }, printing && { opacity: 0.6 }]}
+            style={[styles.btnPrint, { backgroundColor: C.accent2 }, printing && { opacity: 0.6 }]}
             onPress={handlePrintDirect}
             disabled={printing}
           >
@@ -683,6 +768,17 @@ export default function OrderFormScreen({ route, navigation }) {
 
         <View style={{ height: 60 }} />
       </ScrollView>
+
+      {undoRow ? (
+        <View style={styles.snack}>
+          <Text style={styles.snackText} numberOfLines={1}>Řádek smazán</Text>
+          <TouchableOpacity onPress={restoreRow} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+            <Text style={styles.snackAction}>VRÁTIT</Text>
+          </TouchableOpacity>
+        </View>
+      ) : null}
+
+      <QrKiosk visible={kiosk} items={kiosk ? buildQrItems(buildPrintOrder()) : []} onClose={() => setKiosk(false)} />
 
       {/* ── Modal: co přidat ──────────────────────────────────────────── */}
       <Modal visible={addModal} transparent animationType="slide">
@@ -730,7 +826,7 @@ export default function OrderFormScreen({ route, navigation }) {
 }
 
 // ─── Styly ───────────────────────────────────────────────────────────────────
-const styles = StyleSheet.create({
+const makeStyles = (C) => StyleSheet.create({
   center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
 
   // Hlavička
@@ -751,7 +847,7 @@ const styles = StyleSheet.create({
   },
   headerLabel: { fontSize: 13, color: C.muted, width: 100 },
   headerInput: {
-    flex: 1, borderBottomWidth: 1, borderColor: C.border,
+    flex: 1, minWidth: 0, borderBottomWidth: 1, borderColor: C.border,
     fontSize: 15, color: C.text, paddingVertical: 4, paddingHorizontal: 2,
   },
   profiBadge: {
@@ -763,7 +859,7 @@ const styles = StyleSheet.create({
 
   sheetTypeBtn: {
     flexDirection: 'row', alignItems: 'center',
-    backgroundColor: '#F5F5F5', borderRadius: 8,
+    backgroundColor: C.soft, borderRadius: 8,
     paddingHorizontal: 12, paddingVertical: 8, marginVertical: 6,
   },
   sheetTypeBtnText: { flex: 1, fontSize: 14, fontWeight: '600', color: C.text },
@@ -791,7 +887,7 @@ const styles = StyleSheet.create({
   rowNumText: { color: '#fff', fontSize: 13, fontWeight: '700' },
   rowKind: { flex: 1, marginLeft: 10, fontSize: 12, color: C.muted, fontWeight: '600' },
   rowDelete: { padding: 4 },
-  rowDeleteText: { fontSize: 18, color: '#B00' },
+  rowDeleteText: { fontSize: 18, color: C.bad },
 
   fieldRow: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: 2, gap: 6 },
   label: { fontSize: 11, color: C.muted, marginBottom: 2, marginTop: 6 },
@@ -817,7 +913,7 @@ const styles = StyleSheet.create({
   },
   dropItem: {
     paddingHorizontal: 10, paddingVertical: 10,
-    borderBottomWidth: 1, borderColor: '#EEE',
+    borderBottomWidth: 1, borderColor: C.border,
   },
   dropItemName: { fontSize: 13, color: C.text },
   dropItemCode: { fontSize: 11, color: C.muted },
@@ -832,9 +928,9 @@ const styles = StyleSheet.create({
     width: 42, height: 42, borderRadius: 8,
     borderWidth: 2, borderColor: C.border,
     justifyContent: 'center', alignItems: 'center',
-    backgroundColor: '#F9F9F9',
+    backgroundColor: C.soft,
   },
-  edgeBtnActive: { borderColor: C.edge, backgroundColor: '#E3F2FD' },
+  edgeBtnActive: { borderColor: C.edge, backgroundColor: C.sel },
   edgeBtnText: { fontSize: 16, fontWeight: '700', color: C.muted },
   edgeBtnTextActive: { color: C.edge },
 
@@ -866,7 +962,7 @@ const styles = StyleSheet.create({
     backgroundColor: C.edge, borderRadius: 3,
     justifyContent: 'center', alignItems: 'center',
   },
-  diagCenter: { flex: 1, backgroundColor: '#E0E0E0', margin: 1 },
+  diagCenter: { flex: 1, backgroundColor: C.hover, margin: 1 },
   diagSide: {},
   diagLabel: { fontSize: 8, color: '#fff', fontWeight: '700' },
 
@@ -895,11 +991,14 @@ const styles = StyleSheet.create({
     backgroundColor: C.primary,
     justifyContent: 'center', alignItems: 'center',
   },
+  qtyRowSm: { height: 38, borderRadius: 10 },
+  qtyBtnSm: { width: 42, height: 38 },
+  qtyInputSm: { width: 54, fontSize: 18 },
   qtyBtnText: { fontSize: 30, fontWeight: '700', color: '#fff', lineHeight: 34 },
   qtyInput: {
     width: 76, fontSize: 24, fontWeight: '800',
     color: C.text, textAlign: 'center',
-    paddingVertical: 0, backgroundColor: '#fff',
+    paddingVertical: 0, backgroundColor: C.card,
   },
 
   // Přidat tlačítko
@@ -933,6 +1032,20 @@ const styles = StyleSheet.create({
   actions: {
     flexDirection: 'row', marginHorizontal: 10, gap: 10, marginBottom: 4,
   },
+  extrasBox: { marginTop: 12, padding: 10, borderRadius: 12, backgroundColor: C.soft, borderWidth: 1, borderColor: C.border },
+  extrasTitle: { fontSize: 13, fontWeight: '700', color: C.text, marginBottom: 8 },
+  extraRow: { marginBottom: 10 },
+  extraDel: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: C.card },
+  extraQty: { flexDirection: 'row', alignItems: 'center', marginTop: 4 },
+  extraAdd: { paddingVertical: 10, alignItems: 'center', borderRadius: 10, borderWidth: 1.5, borderStyle: 'dashed', borderColor: C.primary },
+  kioskBtn: { marginHorizontal: 12, marginTop: 8, padding: 14, borderRadius: 14, alignItems: 'center', backgroundColor: C.sel, borderWidth: 1, borderColor: C.primary },
+  kioskBtnText: { color: C.primary, fontWeight: '800', fontSize: 15 },
+  snack: {
+    position: 'absolute', left: 12, right: 12, bottom: 14, borderRadius: 14, padding: 14,
+    backgroundColor: C.text, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+  },
+  snackText: { color: C.bg, fontSize: 14, flex: 1, marginRight: 12 },
+  snackAction: { color: C.primary, fontWeight: '800', fontSize: 14 },
   btnPrint: {
     flex: 1, backgroundColor: '#555',
     borderRadius: 10, padding: 14,
@@ -961,7 +1074,7 @@ const styles = StyleSheet.create({
   },
   typeModalItem: {
     padding: 14, borderRadius: 10, marginBottom: 8,
-    backgroundColor: '#F5F5F5',
+    backgroundColor: C.soft,
   },
   typeModalItemActive: { backgroundColor: C.primary },
   typeModalLabel: { fontSize: 15, color: C.text, fontWeight: '500' },
