@@ -58,17 +58,24 @@ function emptyRow(kind = 'ldtd') {
 }
 
 // ─── Mini diagram stran (obdélník: C nahoře, A dole, B vpravo, D vlevo) ───────
-function EdgeDiagram({ sides = '' }) {
+function EdgeDiagram({ sides = '', length = 0, width = 0 }) {
   const { C, styles } = useStyles(makeStyles);
   const col = ch => (sides.includes(ch) ? C.primary : C.hover);
   const T = 5; // tloušťka hrany
+  // vodorovně = délka (dim_a), svisle = šířka (dim_b): 540×360 ≠ 360×540
+  const L = parseFloat(length) || 0, W = parseFloat(width) || 0;
+  let bw = 56, bh = 34;
+  if (L > 0 && W > 0) {
+    const r = Math.max(0.35, Math.min(2.86, L / W));
+    if (r >= 1) { bw = 62; bh = Math.max(20, Math.round(62 / r)); } else { bh = 46; bw = Math.max(20, Math.round(46 * r)); }
+  }
   return (
-    <View style={{ width: 84, height: 62, alignItems: 'center', justifyContent: 'center' }}>
+    <View style={{ width: 90, height: 76, alignItems: 'center', justifyContent: 'center' }}>
       <Text style={styles.diagLetter}>C</Text>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
         <Text style={styles.diagLetter}>D</Text>
         <View style={{
-          width: 56, height: 34, backgroundColor: C.soft, marginHorizontal: 3,
+          width: bw, height: bh, backgroundColor: C.soft, marginHorizontal: 3,
           borderTopWidth: T, borderTopColor: col('C'),
           borderBottomWidth: T, borderBottomColor: col('A'),
           borderLeftWidth: T, borderLeftColor: col('D'),
@@ -335,7 +342,7 @@ function OrderRow({ row, onChange, onDelete, onDuplicate, sheetType: defaultType
                 onChange={v => set('edge_sides', v)}
               />
             </View>
-            <EdgeDiagram sides={row.edge_sides} />
+            <EdgeDiagram sides={row.edge_sides} length={row.dim_a} width={row.dim_b} />
           </View>
         </>
       )}

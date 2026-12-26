@@ -45,14 +45,22 @@ export function buildOrderHtml(order, company) {
   const title = kinds.length > 1 ? 'Kombinovaná průvodka' : (SHEET_LABELS[kinds[0] || order.sheet_type] || '');
   const anyLDTD = kinds.includes('ldtd');
 
-  const edgeDiagram = (sides) => `
-    <div style="position:relative;width:34px;height:22px;display:inline-block;vertical-align:middle;margin-right:4px">
+  const edgeDiagram = (sides, a, b) => {
+    // vodorovně = délka, svisle = šířka
+    let w = 34, h = 22;
+    if (a > 0 && b > 0) {
+      const r = Math.max(0.35, Math.min(2.86, a / b));
+      if (r >= 1) { w = 40; h = Math.max(14, Math.round(40 / r)); } else { h = 28; w = Math.max(14, Math.round(28 * r)); }
+    }
+    return `
+    <div style="position:relative;width:${w}px;height:${h}px;display:inline-block;vertical-align:middle;margin-right:4px">
       <div style="position:absolute;top:0;left:4px;right:4px;height:3px;background:${sides.includes('C')?RED:'#ddd'}"></div>
       <div style="position:absolute;bottom:0;left:4px;right:4px;height:3px;background:${sides.includes('A')?RED:'#ddd'}"></div>
       <div style="position:absolute;top:3px;bottom:3px;left:0;width:3px;background:${sides.includes('D')?RED:'#ddd'}"></div>
       <div style="position:absolute;top:3px;bottom:3px;right:0;width:3px;background:${sides.includes('B')?RED:'#ddd'}"></div>
       <div style="position:absolute;top:3px;bottom:3px;left:3px;right:3px;background:#eee"></div>
     </div>`;
+  };
 
   /* Kusové položky u LDTD/OSB řádku (frézování, panty, šikmý řez…) */
   const exOf = extrasOf;
@@ -96,7 +104,7 @@ export function buildOrderHtml(order, company) {
           <td style="text-align:center">${a || ''}</td><td style="text-align:center">${b || ''}</td>
           <td style="text-align:center">${rm2 > 0 ? rm2.toFixed(3) : ''}</td>
           ${edge ? `<td><div style="font-weight:500;font-size:14px">${r.edge_name || ''}</div>${r.edge_code ? `<div style="font-size:11px;color:#888">Kód: ${r.edge_code}</div>` : ''}</td>
-          <td style="text-align:center">${edgeDiagram(sides)}<div style="font-size:12px;color:#555">${sides.split('').join(' ')}</div></td>
+          <td style="text-align:center">${edgeDiagram(sides, a, b)}<div style="font-size:12px;color:#555">${sides.split('').join(' ')}</div></td>
           <td style="text-align:center">${rbm > 0 ? rbm.toFixed(3) : ''}</td>` : ''}</tr>${extrasRow(r, edge ? 8 : 5, bgOf(i))}`;
       }).join('');
       foot = `<tr style="background:#f0f0f0;font-weight:bold;border-top:2px solid ${RED}">
