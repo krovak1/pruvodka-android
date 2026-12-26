@@ -76,7 +76,7 @@ export function buildQrItems(order) {
         add(r.mat_code, { code: r.mat_code, label: r.mat_name || r.mat_code, _type: 'ldtd', _m2: 0 }, c => { c._m2 += rowM2(r); });
       }
     }
-    if (kind === 'ldtd' || kind === 'osb') {
+    if (kind === 'ldtd' || kind === 'osb' || kind === 'desky') {
       extrasOf(r).forEach(e => {
         if (!e.code) return;
         add(`${e.code}|ks`, { code: e.code, label: e.name || e.code, _type: 'kusy', _ks: 0 }, c => { c._ks += (parseInt(e.qty) || 1); });

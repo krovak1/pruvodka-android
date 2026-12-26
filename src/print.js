@@ -84,7 +84,7 @@ export function buildOrderHtml(order, company) {
       body = kr.map((r, i) => `
         <tr style="background:${bgOf(i)}">${matCell(r)}
           <td style="text-align:center;font-weight:bold">${fmtAmount(r.amount) ? `${r.quantity || 1} × ${fmtAmount(r.amount)}` : `${r.quantity || 1} ks`}</td>
-          <td>${r.note || ''}</td></tr>`).join('');
+          <td>${r.note || ''}</td></tr>${extrasRow(r, 3, bgOf(i))}`).join('');
     } else if (kind === 'kusy') {
       head = `<tr style="background:${RED};color:#fff"><th style="width:52px">Ks</th><th style="text-align:left">Materiál</th></tr>`;
       body = kr.map((r, i) => { ks += r.quantity || 0; return `

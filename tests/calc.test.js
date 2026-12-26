@@ -44,3 +44,10 @@ test('serializace kusových položek', () => {
   assert.deepEqual(parseExtras(serializeExtras([{ name: 'A', code: '1', qty: '3' }])), [{ name: 'A', code: '1', qty: 3 }]);
   assert.deepEqual(parseExtras('rozbité'), []);
 });
+
+test('kusové položky (rohový spoj) i u pracovních desek', () => {
+  const order = { sheet_type: 'desky' };
+  const rows = [{ kind: 'desky', quantity: 1, mat_code: '111', mat_name: 'PD', amount: '4,1', extras: JSON.stringify([{ name: 'ROHOVÝ SPOJ', code: '3856128', qty: 2 }]) }];
+  const items = buildQrItems({ ...order, rows });
+  assert.ok(items.some(i => i.code === '3856128' && i.amount === '2 ks'));
+});
