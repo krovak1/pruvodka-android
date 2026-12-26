@@ -405,7 +405,7 @@ function OrderRow({ row, onChange, onDelete, onDuplicate, sheetType: defaultType
         </View>
       )}
 
-      {(sheetType === 'ldtd' || sheetType === 'osb' || sheetType === 'desky') && (
+      {(sheetType === 'ldtd' || sheetType === 'osb' || (sheetType === 'desky' && row.extras?.length > 0)) && (
         <ExtrasEditor value={row.extras} onChange={v => set('extras', v)} />
       )}
 
