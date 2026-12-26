@@ -59,6 +59,7 @@ export function buildOrderHtml(order, company) {
       <div style="position:absolute;top:3px;bottom:3px;left:0;width:3px;background:${sides.includes('D')?RED:'#ddd'}"></div>
       <div style="position:absolute;top:3px;bottom:3px;right:0;width:3px;background:${sides.includes('B')?RED:'#ddd'}"></div>
       <div style="position:absolute;top:3px;bottom:3px;left:3px;right:3px;background:#eee"></div>
+      ${[28, 50, 72].map(t => `<div style="position:absolute;left:6px;right:6px;top:${t}%;height:1px;background:#b08d57"></div>`).join('')}
     </div>`;
   };
 

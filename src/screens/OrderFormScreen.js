@@ -80,7 +80,11 @@ function EdgeDiagram({ sides = '', length = 0, width = 0 }) {
           borderBottomWidth: T, borderBottomColor: col('A'),
           borderLeftWidth: T, borderLeftColor: col('D'),
           borderRightWidth: T, borderRightColor: col('B'),
-        }} />
+          justifyContent: 'space-evenly', paddingHorizontal: 4,
+        }}>
+          {/* léta po délce (vodorovně) */}
+          {[0, 1, 2].map(i => <View key={i} style={{ height: 1, backgroundColor: '#b08d57' }} />)}
+        </View>
         <Text style={styles.diagLetter}>B</Text>
       </View>
       <Text style={styles.diagLetter}>A</Text>
