@@ -56,6 +56,9 @@ test('maximální rozměry desek', () => {
   const r = (mat_name, dim_a, dim_b) => ({ mat_name, dim_a, dim_b });
   assert.equal(oversize(r('BÍLA 19 8586', 2650, 1032), 'ldtd'), null);
   assert.equal(oversize(r('BÍLA 19 8586', 1032, 2650), 'ldtd'), null);
+  assert.equal(oversize(r('BUK BAVARIA 381', 2650, 1032), 'ldtd'), null);
+  assert.deepEqual(oversize(r('BUK BAVARIA 381', 1032, 2650), 'ldtd'), [2650, 1032, true]);
+  assert.equal(oversize(r('ANTRACIT 164', 1032, 2650), 'ldtd'), null);
   assert.deepEqual(oversize(r('BÍLA 19 8586', 2651, 500), 'ldtd'), [2650, 1032]);
   assert.deepEqual(oversize(r('DŘEVOTŘÍSKA SUROVÁ 12 MM', 1100, 1100), 'osb'), [2650, 1032]);
   assert.equal(oversize(r('OSB/3 DESKA 12MM', 2500, 1250), 'osb'), null);

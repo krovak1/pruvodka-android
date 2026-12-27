@@ -107,7 +107,11 @@ export function maxBoard(name, kind) {
             if (/HDF/.test(n) || (n.includes('SOLOLIT') && n.includes('DEKOR')))
                 return /BILA|SEDA|CERNA/.test(n) ? [2070, 1420] : [1420, 2070, true];
   if (/SOLOLIT|AKULIT/.test(n)) return [2750, 1220];
-  if (kind === 'ldtd' || /DREVOTRISK|DTD/.test(n)) return [2650, 1032];
+  // dekorové LDTD: hlídají se léta (A max. 2650, B max. 1032); jednobarevné a surové lze otočit
+            if (kind === 'ldtd' || /DREVOTRISK|DTD/.test(n)) {
+                const free = /BILA|SEDA|CERNA|ANTRACIT|CASHMERE|LATTE|MUSSEL|ALL?UMINIUM|SUROV/.test(n);
+                return free || !(kind === 'ldtd' || /LDTD|LAMINO/.test(n)) ? [2650, 1032] : [2650, 1032, true];
+            }
   return null;
 }
 
