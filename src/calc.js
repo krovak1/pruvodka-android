@@ -101,10 +101,12 @@ export function buildQrItems(order) {
 export function maxBoard(name, kind) {
   if (kind !== 'ldtd' && kind !== 'osb') return null;
   const n = String(name || '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
-  if (!n || n.includes('PRACOVNI DESKA') || n.includes('AKULIT')) return null;
+  if (!n || n.includes('PRACOVNI DESKA') ) return null;
   if (/OSB|PREKLIZK/.test(n)) return [2500, 1250];
-  if (/HDF/.test(n) || (n.includes('SOLOLIT') && n.includes('DEKOR'))) return [2070, 1420];
-  if (n.includes('SOLOLIT')) return [2750, 1220];
+  // HDF v dekoru: léta jdou po 1420 mm, díl s dekorem dřeva se nesmí otočit (A = po létech)
+            if (/HDF/.test(n) || (n.includes('SOLOLIT') && n.includes('DEKOR')))
+                return /BILA|SEDA|CERNA/.test(n) ? [2070, 1420] : [1420, 2070, true];
+  if (/SOLOLIT|AKULIT/.test(n)) return [2750, 1220];
   if (kind === 'ldtd' || /DREVOTRISK|DTD/.test(n)) return [2650, 1032];
   return null;
 }
@@ -113,5 +115,5 @@ export function maxBoard(name, kind) {
 export function oversize(row, kind) {
   const max = maxBoard(row.mat_name, kind);
   const a = parseFloat(row.dim_a) || 0, b = parseFloat(row.dim_b) || 0;
-  return max && (Math.max(a, b) > max[0] || Math.min(a, b) > max[1]) ? max : null;
+  return max && (max[2] ? (a > max[0] || b > max[1]) : (Math.max(a, b) > max[0] || Math.min(a, b) > max[1])) ? max : null;
 }

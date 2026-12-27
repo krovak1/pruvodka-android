@@ -15,7 +15,7 @@ import {
   StyleSheet, Modal, FlatList, Alert, Switch,
   KeyboardAvoidingView, Platform, ActivityIndicator,
 } from 'react-native';
-import {
+import { getSetting,
   getOrder, saveOrder, saveOrderRows, getNextOrderNumber,
   searchMaterials, searchProducts, searchEdges, searchEdgeByDecor,
 } from '../db';
@@ -247,7 +247,7 @@ const searchWhole = async q => {
 };
 
 // ─── Jeden řádek ─────────────────────────────────────────────────────────────
-function OrderRow({ row, onChange, onDelete, onDuplicate, sheetType: defaultType, index }) {
+function OrderRow({ row, onChange, onDelete, onDuplicate, sheetType: defaultType, index, maxOn }) {
   const { C, styles } = useStyles(makeStyles);
   const sheetType = row.kind || defaultType;
   const hasEdge = sheetHasEdge(sheetType);
@@ -386,7 +386,7 @@ function OrderRow({ row, onChange, onDelete, onDuplicate, sheetType: defaultType
               value={row.dim_a}
               onChangeText={v => set('dim_a', v)}
               keyboardType="numeric"
-              placeholder="šířka"
+              placeholder="po létech"
               placeholderTextColor={C.muted}
             />
           </View>
@@ -397,7 +397,7 @@ function OrderRow({ row, onChange, onDelete, onDuplicate, sheetType: defaultType
               value={row.dim_b}
               onChangeText={v => set('dim_b', v)}
               keyboardType="numeric"
-              placeholder="délka"
+              placeholder="napříč"
               placeholderTextColor={C.muted}
             />
           </View>
@@ -414,9 +414,9 @@ function OrderRow({ row, onChange, onDelete, onDuplicate, sheetType: defaultType
         <ExtrasEditor value={row.extras} onChange={v => set('extras', v)} />
       )}
 
-      {oversize(row, sheetType) ? (
+      {maxOn && oversize(row, sheetType) ? (
         <Text style={{ color: C.bad, fontWeight: '700', marginTop: 8 }}>
-          ⚠️ Větší než deska {oversize(row, sheetType).join(' × ')} mm
+          ⚠️ Větší než deska {oversize(row, sheetType).slice(0, 2).join(' × ')} mm{oversize(row, sheetType)[2] ? ' (A po létech, nelze otočit)' : ''}
         </Text>
       ) : null}
 
@@ -433,6 +433,12 @@ function OrderRow({ row, onChange, onDelete, onDuplicate, sheetType: defaultType
 
 // ─── Hlavní komponenta ────────────────────────────────────────────────────────
 export default function OrderFormScreen({ route, navigation }) {
+  const [maxOn, setMaxOn] = useState(true);
+  useEffect(() => {
+    const load = () => getSetting('max_size', '1').then(v => setMaxOn(v !== '0')).catch(() => {});
+    load();
+    return navigation?.addListener('focus', load);
+  }, [navigation]);
   const { C, styles } = useStyles(makeStyles);
   const orderId = route?.params?.orderId || null;
 
@@ -573,9 +579,9 @@ export default function OrderFormScreen({ route, navigation }) {
 
   // pojistka: díl nesmí být větší než deska
   const sizesOk = () => {
-    const bad = rows.map((r, i) => {
+    const bad = !maxOn ? [] : rows.map((r, i) => {
       const max = oversize(r, r.kind || sheetType);
-      return max ? `řádek ${i + 1}: ${r.dim_a} × ${r.dim_b} mm (deska ${max.join(' × ')} mm)` : null;
+      return max ? `řádek ${i + 1}: ${r.dim_a} × ${r.dim_b} mm (deska ${max.slice(0, 2).join(' × ')} mm${max[2] ? ', A po létech' : ''})` : null;
     }).filter(Boolean);
     if (bad.length) Alert.alert('Rozměr je větší než deska', bad.join('\n'));
     return !bad.length;
@@ -716,6 +722,7 @@ export default function OrderFormScreen({ route, navigation }) {
         {/* ── Řádky ─────────────────────────────────────────────────────── */}
         {rows.map((row, idx) => (
           <OrderRow
+              maxOn={maxOn}
             key={row._key}
             row={row}
             index={idx}

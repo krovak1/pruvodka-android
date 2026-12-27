@@ -4,7 +4,7 @@
 import React, { useState, useEffect } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity,
-  StyleSheet, ScrollView, Alert, ActivityIndicator, Linking,
+  StyleSheet, ScrollView, Alert, ActivityIndicator, Linking, Switch,
 } from 'react-native';
 import { getSetting, setSetting } from '../db';
 import { discoverPrinters } from '../discover';
@@ -37,6 +37,7 @@ export default function SettingsScreen() {
   const { C, styles } = useStyles(makeStyles);
   const { mode: themeMode, setMode: setThemeMode } = useTheme();
   const [company, setCompany] = useState('');
+  const [maxSize, setMaxSize] = useState(true);
   const [printerIp, setPrinterIp] = useState('');
   const [printerPort, setPrinterPort] = useState('9100');
   const [method, setMethod] = useState('raw');
@@ -50,6 +51,7 @@ export default function SettingsScreen() {
   useEffect(() => {
     (async () => {
       setCompany(await getSetting('company_name', 'HORNBACH Brno'));
+      setMaxSize((await getSetting('max_size', '1')) !== '0');
       setPrinterIp(await getSetting('printer_ip', ''));
       setPrinterPort(await getSetting('printer_port', '9100'));
       setMethod(await getSetting('printer_method', 'raw'));
@@ -141,6 +143,14 @@ export default function SettingsScreen() {
           onChangeText={setCompany}
           placeholder="HORNBACH Brno"
         />
+      </View>
+
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>📐 Rozměry</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <Text style={[styles.label, { flex: 1 }]}>Hlídat maximální rozměr desky</Text>
+          <Switch value={maxSize} onValueChange={v => { setMaxSize(v); setSetting('max_size', v ? '1' : '0'); }} />
+        </View>
       </View>
 
       {/* Tiskárna */}

@@ -61,6 +61,9 @@ test('maximální rozměry desek', () => {
   assert.equal(oversize(r('OSB/3 DESKA 12MM', 2500, 1250), 'osb'), null);
   assert.deepEqual(oversize(r('PŘEKLIŽKA VODĚVZDORNÁ', 2600, 100), 'osb'), [2500, 1250]);
   assert.equal(oversize(r('SOLOLIT 5 MM', 2750, 1220), 'osb'), null);
-  assert.deepEqual(oversize(r('OŘECH HDF', 2100, 500), 'osb'), [2070, 1420]);
+  assert.equal(oversize(r('OŘECH HDF', 1420, 2070), 'osb'), null);
+  assert.deepEqual(oversize(r('OŘECH HDF', 2070, 1420), 'osb'), [1420, 2070, true]);
+  assert.equal(oversize(r('BÍLA HDF', 2070, 1420), 'osb'), null);
+  assert.deepEqual(oversize(r('AKULIT 3,2 MM', 2800, 100), 'osb'), [2750, 1220]);
   assert.equal(oversize(r('NĚCO JINÉHO', 9000, 9000), 'osb'), null);
 });
