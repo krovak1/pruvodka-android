@@ -22,7 +22,7 @@ import {
 import { printToPdf } from '../print';
 import { printToDefaultPrinter } from '../netprint';
 import { useStyles } from '../theme';
-import { parseExtras } from '../calc';
+import { parseExtras, oversize } from '../calc';
 
 // ─── Barvy ───────────────────────────────────────────────────────────────────
 
@@ -414,6 +414,12 @@ function OrderRow({ row, onChange, onDelete, onDuplicate, sheetType: defaultType
         <ExtrasEditor value={row.extras} onChange={v => set('extras', v)} />
       )}
 
+      {oversize(row, sheetType) ? (
+        <Text style={{ color: C.bad, fontWeight: '700', marginTop: 8 }}>
+          ⚠️ Větší než deska {oversize(row, sheetType).join(' × ')} mm
+        </Text>
+      ) : null}
+
       {/* M² + metry hrany */}
       {hasDims && (
         <View style={styles.calcRow}>
@@ -565,7 +571,18 @@ export default function OrderFormScreen({ route, navigation }) {
     })),
   });
 
+  // pojistka: díl nesmí být větší než deska
+  const sizesOk = () => {
+    const bad = rows.map((r, i) => {
+      const max = oversize(r, r.kind || sheetType);
+      return max ? `řádek ${i + 1}: ${r.dim_a} × ${r.dim_b} mm (deska ${max.join(' × ')} mm)` : null;
+    }).filter(Boolean);
+    if (bad.length) Alert.alert('Rozměr je větší než deska', bad.join('\n'));
+    return !bad.length;
+  };
+
   const handlePrint = async () => {
+    if (!sizesOk()) return;
     try {
       await printToPdf(buildPrintOrder());
     } catch (e) {
@@ -574,6 +591,7 @@ export default function OrderFormScreen({ route, navigation }) {
   };
 
   const handlePrintDirect = async () => {
+    if (!sizesOk()) return;
     setPrinting(true);
     try {
       const how = await printToDefaultPrinter(buildPrintOrder());

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fmtAmount, edgeBm, rowM2, buildQrItems, serializeExtras, parseExtras } from '../src/calc.js';
+import { fmtAmount, edgeBm, rowM2, buildQrItems, serializeExtras, parseExtras, oversize } from '../src/calc.js';
 
 const ldtd = (o = {}) => ({ kind: 'ldtd', mat_name: 'ALDER', mat_code: '111', edge_name: 'ALDER hrana', edge_code: '222',
   quantity: 2, dim_a: 1000, dim_b: 500, edge_sides: 'AB', ...o });
@@ -50,4 +50,17 @@ test('kusové položky (rohový spoj) i u pracovních desek', () => {
   const rows = [{ kind: 'desky', quantity: 1, mat_code: '111', mat_name: 'PD', amount: '4,1', extras: JSON.stringify([{ name: 'ROHOVÝ SPOJ', code: '3856128', qty: 2 }]) }];
   const items = buildQrItems({ ...order, rows });
   assert.ok(items.some(i => i.code === '3856128' && i.amount === '2 ks'));
+});
+
+test('maximální rozměry desek', () => {
+  const r = (mat_name, dim_a, dim_b) => ({ mat_name, dim_a, dim_b });
+  assert.equal(oversize(r('BÍLA 19 8586', 2650, 1032), 'ldtd'), null);
+  assert.equal(oversize(r('BÍLA 19 8586', 1032, 2650), 'ldtd'), null);
+  assert.deepEqual(oversize(r('BÍLA 19 8586', 2651, 500), 'ldtd'), [2650, 1032]);
+  assert.deepEqual(oversize(r('DŘEVOTŘÍSKA SUROVÁ 12 MM', 1100, 1100), 'osb'), [2650, 1032]);
+  assert.equal(oversize(r('OSB/3 DESKA 12MM', 2500, 1250), 'osb'), null);
+  assert.deepEqual(oversize(r('PŘEKLIŽKA VODĚVZDORNÁ', 2600, 100), 'osb'), [2500, 1250]);
+  assert.equal(oversize(r('SOLOLIT 5 MM', 2750, 1220), 'osb'), null);
+  assert.deepEqual(oversize(r('OŘECH HDF', 2100, 500), 'osb'), [2070, 1420]);
+  assert.equal(oversize(r('NĚCO JINÉHO', 9000, 9000), 'osb'), null);
 });

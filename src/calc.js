@@ -96,3 +96,22 @@ export function buildQrItems(order) {
     return { code: item.code, label: item.label, amount, _type: item._type };
   });
 }
+
+/** Maximální rozměr desky [délka, šířka] v mm podle materiálu; null = bez omezení */
+export function maxBoard(name, kind) {
+  if (kind !== 'ldtd' && kind !== 'osb') return null;
+  const n = String(name || '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+  if (!n || n.includes('PRACOVNI DESKA') || n.includes('AKULIT')) return null;
+  if (/OSB|PREKLIZK/.test(n)) return [2500, 1250];
+  if (/HDF/.test(n) || (n.includes('SOLOLIT') && n.includes('DEKOR'))) return [2070, 1420];
+  if (n.includes('SOLOLIT')) return [2750, 1220];
+  if (kind === 'ldtd' || /DREVOTRISK|DTD/.test(n)) return [2650, 1032];
+  return null;
+}
+
+/** Vrátí maximum, pokud je díl větší než deska (lze i otočit), jinak null */
+export function oversize(row, kind) {
+  const max = maxBoard(row.mat_name, kind);
+  const a = parseFloat(row.dim_a) || 0, b = parseFloat(row.dim_b) || 0;
+  return max && (Math.max(a, b) > max[0] || Math.min(a, b) > max[1]) ? max : null;
+}
