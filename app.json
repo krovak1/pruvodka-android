@@ -2,7 +2,7 @@
   "expo": {
     "name": "Průvodka zboží",
     "slug": "pruvodka-zbozi",
-    "version": "1.2.2",
+    "version": "1.2.3",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -17,6 +17,7 @@
         "backgroundColor": "#2563eb"
       },
       "package": "cz.hornbach.pruvodkazbozi",
+      "versionCode": 10203,
       "permissions": [
         "android.permission.INTERNET",
         "android.permission.ACCESS_NETWORK_STATE"
