@@ -57,7 +57,7 @@ jobs:
           APK=android/app/build/outputs/apk/release/app-release.apk
           S=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
           printf %s "$PODPIS_HESLO" > "$RUNNER_TEMP/heslo"
-          "$S" sign --ks "$PODPIS_SOUBOR" --ks-pass "file:$RUNNER_TEMP/heslo" --ks-key-alias pruvodka "$APK"
+          "$S" sign --ks "$PODPIS_SOUBOR" --ks-pass "file:$RUNNER_TEMP/heslo" "$APK"
           "$S" verify --print-certs "$APK" | tee cert.txt; grep -q "CN=Marek Chromy" cert.txt
 
       - name: Přejmenovat APK
