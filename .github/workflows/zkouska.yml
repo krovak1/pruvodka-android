@@ -1,0 +1,106 @@
+name: Zkouška
+'on':
+  push:
+    branches:
+    - zkouska-klic
+env:
+  BALICEK: cz.hornbach.pruvodkazbozi
+permissions:
+  contents: read
+jobs:
+  sestav:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 22
+        cache: npm
+    - uses: actions/setup-java@v4
+      with:
+        distribution: temurin
+        java-version: 17
+    - name: Testy výpočtů a QR
+      run: node --experimental-default-type=module --test tests/calc.test.js
+    - name: Instalace závislostí
+      run: npm install --no-audit --no-fund
+    - name: Vygenerovat nativní projekt (expo prebuild)
+      run: npx expo prebuild --platform android --no-install
+    - name: Sestavit release APK
+      working-directory: android
+      run: '# sklad modulů občas na chvíli neodpoví, proto víc pokusů
+
+        for i in 1 2 3; do ./gradlew assembleRelease --no-daemon && exit 0; echo "pokus
+        $i selhal"; sleep 45; done
+
+        exit 1
+
+        '
+    - name: klic
+      run: 'keytool -genkeypair -keystore "$RUNNER_TEMP/klic.p12" -storetype PKCS12
+        -storepass zkouska -alias pruvodka -keyalg RSA -dname "CN=Marek Chromy" 2>/dev/null
+
+        echo "PODPIS_SOUBOR=$RUNNER_TEMP/klic.p12" >> "$GITHUB_ENV"; echo "PODPIS_HESLO=zkouska"
+        >> "$GITHUB_ENV"'
+    - name: Podepsat vlastním klíčem
+      run: 'APK=android/app/build/outputs/apk/release/app-release.apk
+
+        S=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+
+        printf %s "$PODPIS_HESLO" > "$RUNNER_TEMP/heslo"
+
+        "$S" sign --ks "$PODPIS_SOUBOR" --ks-pass "file:$RUNNER_TEMP/heslo" --ks-key-alias
+        pruvodka "$APK"
+
+        "$S" verify --print-certs "$APK" | tee cert.txt; grep -q "CN=Marek Chromy"
+        cert.txt
+
+        '
+    - name: Přejmenovat APK
+      run: 'VER="9.9"
+
+        cp android/app/build/outputs/apk/release/app-release.apk "Pruvodka-zbozi-${VER}.apk"
+
+        '
+    - run: mkdir -p vystup-play; cp $(ls *.apk out/*.apk build/*.apk 2>/dev/null |
+        head -1) vystup-play/universal.apk; B=$(ls -d $ANDROID_HOME/build-tools/*|sort
+        -V|tail -1); $B/apksigner verify --print-certs vystup-play/universal.apk;
+        $B/aapt2 dump badging vystup-play/universal.apk | head -4
+    - uses: actions/upload-artifact@v4
+      with:
+        name: zkouska
+        path: vystup-play/universal.apk
+  zkouska:
+    needs: sestav
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v5
+      with:
+        sparse-checkout: google-play
+        sparse-checkout-cone-mode: false
+    - uses: actions/download-artifact@v4
+      with:
+        name: zkouska
+        path: vystup-play
+    - run: 'echo ''KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"''
+        | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+
+        sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm;
+        pip install -q pillow
+
+        '
+    - env:
+        CEKAT: '25'
+      uses: reactivecircus/android-emulator-runner@v2
+      with:
+        api-level: 36
+        arch: x86_64
+        disable-animations: true
+        disk-size: 8G
+        emulator-options: -no-window -gpu swiftshader -noaudio -no-boot-anim -camera-back
+          none
+        force-avd-creation: false
+        ram-size: 4096M
+        script: bash google-play/zkouska.sh
+        target: google_apis
+    timeout-minutes: 25
