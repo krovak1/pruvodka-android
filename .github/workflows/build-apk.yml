@@ -40,7 +40,10 @@ jobs:
 
       - name: Sestavit release APK
         working-directory: android
-        run: ./gradlew assembleRelease --no-daemon
+        run: |
+          # sklad modulů občas na chvíli neodpoví, proto víc pokusů
+          for i in 1 2 3; do ./gradlew assembleRelease --no-daemon && exit 0; echo "pokus $i selhal"; sleep 45; done
+          exit 1
 
       - name: Podpisový klíč
         env: { KLIC: "${{ secrets.PODPIS_P12 }}", HESLO: "${{ secrets.PODPIS_HESLO }}" }
